@@ -80,6 +80,8 @@ h2{font-size:16px;margin:28px 0 10px;font-weight:700}
 .eq .body{display:block;white-space:pre-wrap}
 .pf-es{margin-top:8px;white-space:pre-wrap}
 .pf-bl{font-weight:600}
+.fbban{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 16px;border-radius:14px;text-decoration:none;color:inherit;border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.fbban>div{flex:1;display:flex;flex-direction:column;gap:2px}.fbban span{font-size:12.5px;color:var(--faint)}.fbban .i{width:20px;height:20px;flex:none}
 .fbtop{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}.fbitem>b{display:block;margin-bottom:4px}
 .applyqs{display:flex;flex-direction:column;gap:18px}
 .hub3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:6px 0 20px}
@@ -112,6 +114,9 @@ h2{font-size:16px;margin:28px 0 10px;font-weight:700}
 .urow:hover{background:var(--raise)}
 .urow .code{font-size:12px;color:var(--faint);width:54px;flex:none;font-variant-numeric:tabular-nums}
 .urow .t{flex:1;min-width:0;font-weight:600;font-size:14.5px}
+.ust{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.ust.done{color:var(--ok)}.ust.done .i{width:16px;height:16px}.ust.ing{color:var(--c,var(--sea))}
+.ust.zero{color:var(--faint)}.ust.zero i{width:10px;height:10px;border:2px solid currentColor;border-radius:50%;display:inline-block}
 .urow .mini{display:flex;gap:7px;color:var(--faint);font-size:14px}
 .urow .end{flex:none;display:flex;align-items:center;gap:8px;min-width:34px;justify-content:flex-end;color:var(--faint)}
 .tag{font-size:11.5px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);padding:2px 8px;border-radius:99px;white-space:nowrap}
@@ -934,6 +939,7 @@ function viewHome() {
       <a class="hub" href="${esc(LINKS.lab)}" target="_blank" rel="noopener" style="--c:#e0a458">${ic('flask')}<h3>가상실험실</h3><p>디지털 실험실 · 활동 보고서</p></a>
       <a class="hub" href="#/quiz" style="--c:#6bbf8e">${ic('target')}<h3>문제은행</h3><p>문제은행에서 문제 풀기</p></a>
     </div>
+    <div id="fbbanner"></div>
     ${viewTodo()}
     <h2>바로가기</h2>
     <div class="links">${lk(LINKS.notes, 'video', '개념노트 영상', '유튜브 재생목록')}</div>`;
@@ -1000,6 +1006,9 @@ async function loadMyStat() {
     const sub = vals.filter(n => n.summary).length, fb = Object.values(all).filter(n => n.fbScore || n.fbComment).length;
     const ms = $('mystat');
     if (ms) ms.innerHTML = `<span>개념 정리 <b>${sub}</b> / ${units.length}</span><span>OX 평균 <b>${ox.length ? Math.round(ox.reduce((a, b) => a + b, 0) / ox.length * 100) + '%' : '-'}</b></span>${fb ? `<span>선생님 피드백 <b>${fb}</b></span>` : ''}`;
+    const keys = Object.entries(all).flatMap(([k, n]) => (n.fbScore || n.fbComment) ? [`${k}:${n.fbScore || ''}:${n.fbComment || ''}`] : []);
+    const seen = lsGet('sjhub.fbseen.' + (session && session.id)) || [], fresh = keys.filter(k => !seen.includes(k)).length;
+    const bn = $('fbbanner'); if (bn) bn.innerHTML = fresh ? `<a class="fbban" href="#/me">${ic('chat')}<div><b>선생님 피드백이 도착했어요</b><span>새 피드백 ${fresh}개 · 눌러서 확인하기</span></div>${ic('right')}</a>` : '';
     const el = $('fbnote'); if (el && fb) el.innerHTML = `선생님 피드백이 ${fb}개 있어요. <a href="#/me">내 기록에서 보기</a>`;
   } catch { }
 }
@@ -1007,7 +1016,7 @@ async function loadMyStat() {
 function unitRow(s, u) {
   if (u.locked) return `<span class="urow lock"><span class="t">${esc(u.title)}</span><span class="tag">${ic('lock')} ${u.week ? esc(u.week) + '주차에 열려요' : '아직 안 열렸어요'}</span></span>`;
   const p = progressOf(s, [u]), L = u.lesson && LESSONS[u.lesson];
-  const end = session && p.total ? (p.n === p.total ? `<span style="color:var(--ok)">${ic('check-circle')}</span>` : p.n ? `<span class="mp"><i style="width:${p.pct}%"></i></span>` : '') : '';
+  const end = !(session && p.total) ? '' : p.n === p.total ? `<span class="ust done">${ic('check-circle')}완료</span>` : p.n ? `<span class="ust ing"><span class="mp"><i style="width:${p.pct}%"></i></span>${p.n}/${p.total}</span>` : `<span class="ust zero"><i></i>시작 전</span>`;
   return `<a class="urow" href="#/${s.id}/${encodeURIComponent(u.code)}">
     <span class="t">${esc(u.title)}</span>
     ${L ? `<span class="tag">${esc(L.time || '5분')} 점검</span>` : `<span class="mini">${itemsOf(s, u).map(it => ic(it.icon)).join('')}</span>`}
@@ -1732,6 +1741,7 @@ async function loadPortfolio() {
         </a>`;
       }).join('')}</div>`;
   }).join('');
+  lsSet('sjhub.fbseen.' + (session && session.id), Object.entries(all).flatMap(([k, n]) => (n.fbScore || n.fbComment) ? [`${k}:${n.fbScore || ''}:${n.fbComment || ''}`] : []));
   const fbRows = Object.entries(all).filter(([, n]) => n.fbScore || n.fbComment).map(([k, n]) => {
     const [sid, code] = k.split('|'), sj = subjectById(sid), un = sj && allUnits(sj).find(x => x.code === code);
     return `<div class="fbitem"><b>${esc(un ? un.title : code)}</b>${fbBox(n.fbScore, n.fbComment)}</div>`;
