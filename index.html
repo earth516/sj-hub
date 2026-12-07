@@ -82,6 +82,7 @@ h2{font-size:16px;margin:28px 0 10px;font-weight:700}
 .pf-bl{font-weight:600}
 .fbban{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 16px;border-radius:14px;text-decoration:none;color:inherit;border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
 .fbban>div{flex:1;display:flex;flex-direction:column;gap:2px}.fbban span{font-size:12.5px;color:var(--faint)}.fbban .i{width:20px;height:20px;flex:none}
+.fbw:empty{display:none}.fbw{margin:8px 0 2px}
 .fbtop{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}.fbitem>b{display:block;margin-bottom:4px}
 .applyqs{display:flex;flex-direction:column;gap:18px}
 .hub3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:6px 0 20px}
@@ -1003,10 +1004,10 @@ async function loadMyStat() {
     const all = r.notes || {}, units = lessonUnits();
     const vals = units.map(x => all[x.key] || {});
     const ox = vals.map(n => n.ox).filter(Boolean).map(o => { const [g, t] = o.split('/').map(Number); return t ? g / t : 0; });
-    const sub = vals.filter(n => n.summary).length, fb = Object.values(all).filter(n => n.fbScore || n.fbComment).length;
+    const sub = vals.filter(n => n.summary).length, fb = Object.values(all).filter(n => fbOf(n).length).length;
     const ms = $('mystat');
     if (ms) ms.innerHTML = `<span>개념 정리 <b>${sub}</b> / ${units.length}</span><span>OX 평균 <b>${ox.length ? Math.round(ox.reduce((a, b) => a + b, 0) / ox.length * 100) + '%' : '-'}</b></span>${fb ? `<span>선생님 피드백 <b>${fb}</b></span>` : ''}`;
-    const keys = Object.entries(all).flatMap(([k, n]) => (n.fbScore || n.fbComment) ? [`${k}:${n.fbScore || ''}:${n.fbComment || ''}`] : []);
+    const keys = Object.entries(all).filter(([, n]) => fbOf(n).length).map(([k, n]) => `${k}:${fbOf(n).map(e => e.join('=')).join('&')}`);
     const seen = lsGet('sjhub.fbseen.' + (session && session.id)) || [], fresh = keys.filter(k => !seen.includes(k)).length;
     const bn = $('fbbanner'); if (bn) bn.innerHTML = fresh ? `<a class="fbban" href="#/me">${ic('chat')}<div><b>선생님 피드백이 도착했어요</b><span>새 피드백 ${fresh}개 · 눌러서 확인하기</span></div>${ic('right')}</a>` : '';
     const el = $('fbnote'); if (el && fb) el.innerHTML = `선생님 피드백이 ${fb}개 있어요. <a href="#/me">내 기록에서 보기</a>`;
@@ -1158,7 +1159,7 @@ function buildLesson(x, s) {
     ...(x.confuse.length ? [{ confuse: x.confuse }] : []),
     { question: true },
   ] });
-  return { goal: x.goal, time: x.time, img: 'images/', steps };
+  return { goal: x.goal, time: x.time, img: 'images/', steps, applies: x.applies || [] };
 }
 
 /* 단계 안의 블록들을 '장'으로 나누기
@@ -1290,6 +1291,7 @@ function renderWrite(p) {
       ${kws.length ? `<div class="hint" id="hint-${esc(f)}">제시어 ${kws.map(w => `<span>${esc(w)}</span>`).join('')}<em id="hc-${esc(f)}"></em></div>` : ''}
     </div>
     <textarea id="w-${esc(f)}" data-nk="${esc(k)}" data-step="${esc(p.st.id)}" data-kw="${esc(kws.join(','))}" placeholder="${esc(b.placeholder || '')}" oninput="onWrite(this)">${esc(v)}</textarea>
+    <div class="fbw" id="fbw-${esc(f)}">${fbBox(notes[`${curUnit.unitKey}|fbScore_${f}`], notes[`${curUnit.unitKey}|fbComment_${f}`])}</div>
     <div class="wrow"><span class="cnt" id="wc-${esc(f)}"></span><span class="wst ${saved ? 'ok' : ''}" id="ws-${esc(f)}">${saved ? '저장됨' : ''}</span>
       <button class="btn primary" onclick="saveWrite('${esc(f)}')">${ic('check')} 저장하기</button></div>
     ${hasModel ? `<div class="model" id="md-${esc(f)}" style="${saved && (b.model || notes[`${curUnit.unitKey}|${mk}`]) ? 'display:block' : ''}"><div class="lab">${ic('pencil')} ${f === 'summary' ? '선생님 정리와 비교해 보세요' : '모범 답안과 비교해 보세요'}</div><div class="mtext">${b.model || esc(notes[`${curUnit.unitKey}|${mk}`] || '')}</div>
@@ -1535,6 +1537,7 @@ function renderQuestion(p) {
 }
 
 /* 선생님 피드백 상자 */
+const fbOf = n => Object.entries(n || {}).filter(([f, v]) => /^fb(Score|Comment)/.test(f) && v !== '' && v != null);
 function fbBox(score, comment) {
   if (!score && !comment) return '';
   return `<div class="fb"><div class="lab">${ic('chat')} 선생님 피드백</div>${score ? `<b class="sc">${esc(score)}</b> / 5점 ` : ''}${comment ? `<div style="margin-top:4px">${esc(comment)}</div>` : ''}</div>`;
@@ -1669,6 +1672,7 @@ async function loadNotes(s, u) {
       if (ta && !drafts[k] && document.activeElement !== ta) { ta.value = text; const st = $('ws-' + field); if (st) { st.textContent = '저장됨'; st.className = 'wst ok'; } updateHints(ta); }
       const sw = $('sw-' + field); if (sw && text) sw.textContent = text;
     });
+    document.querySelectorAll('.fbw').forEach(el => { const f = el.id.slice(4); el.innerHTML = fbBox((r.notes || {})['fbScore_' + f], (r.notes || {})['fbComment_' + f]); });
     if (r.notes.summary) showModel('summary', r.notes._model);
     Object.entries(r.notes || {}).forEach(([f, t]) => { if (f.startsWith('_m_')) showModel(f.slice(3), t); });
     if (r.notes.confuse) document.querySelectorAll('#cf button').forEach(b => b.classList.toggle('on', b.dataset.v === r.notes.confuse));
@@ -1715,7 +1719,8 @@ function viewPortfolio() {
 function pfNewHtml(L, get) {
   const bl = get('blank'), bf = get('blankFirst'), es = essaysOf(L);
   return `<div class="pf-sum">${bl ? `<div class="pf-bl">${ic('type')} 빈칸 채우기 <b>${esc(bl)}</b>${bf && bf !== bl ? ` <span class="muted">(첫 풀이 ${esc(bf)})</span>` : ''}</div>` : '<div class="pf-bl muted">빈칸 채우기를 아직 하지 않았어요.</div>'}
-    ${es.map((e, i) => { const t = get(e.write); return `<div class="pf-es"><div class="tm">서술형 ${i + 1} · ${esc(e.label || '')}</div>${t ? esc(t) : '<span class="muted">아직 쓰지 않았어요.</span>'}</div>`; }).join('')}</div>`;
+    ${es.map((e, i) => { const t = get(e.write); return `<div class="pf-es"><div class="tm">서술형 ${i + 1} · ${esc(e.label || '')}</div>${t ? esc(t) : '<span class="muted">아직 쓰지 않았어요.</span>'}${fbBox(get('fbScore_' + e.write), get('fbComment_' + e.write))}</div>`; }).join('')}
+    ${(L.applies || []).map(a => { const t = get('apply' + a.n); return t ? `<div class="pf-es"><div class="tm">개념적용 ${esc(a.n)} · ${esc(a.q)}</div>${esc(t)}${fbBox(get('fbScore_apply' + a.n), get('fbComment_apply' + a.n))}</div>` : ''; }).join('')}</div>`;
 }
 let pfSubj = '';
 window.setPfSubj = id => { pfSubj = id; loadPortfolio(); };
@@ -1741,10 +1746,10 @@ async function loadPortfolio() {
         </a>`;
       }).join('')}</div>`;
   }).join('');
-  lsSet('sjhub.fbseen.' + (session && session.id), Object.entries(all).flatMap(([k, n]) => (n.fbScore || n.fbComment) ? [`${k}:${n.fbScore || ''}:${n.fbComment || ''}`] : []));
-  const fbRows = Object.entries(all).filter(([, n]) => n.fbScore || n.fbComment).map(([k, n]) => {
+  lsSet('sjhub.fbseen.' + (session && session.id), Object.entries(all).filter(([, n]) => fbOf(n).length).map(([k, n]) => `${k}:${fbOf(n).map(e => e.join('=')).join('&')}`));
+  const fbRows = Object.entries(all).filter(([, n]) => fbOf(n).length).map(([k, n]) => {
     const [sid, code] = k.split('|'), sj = subjectById(sid), un = sj && allUnits(sj).find(x => x.code === code);
-    return `<div class="fbitem"><b>${esc(un ? un.title : code)}</b>${fbBox(n.fbScore, n.fbComment)}</div>`;
+    return `<div class="fbitem"><b>${esc(un ? un.title : code)}</b>${fbBox(n.fbScore, n.fbComment)}${fbOf(n).some(([f]) => /_/.test(f)) ? '<div class="muted" style="font-size:12.5px;margin-top:4px">문항별 피드백은 아래 단원 카드의 내 답 아래에 있어요.</div>' : ''}</div>`;
   });
   const fbTop = fbRows.length ? `<h2>${ic('chat')} 선생님 피드백</h2><div class="fbtop">${fbRows.join('')}</div>` : '';
   box.innerHTML = fbTop + (html || '<p>아직 점검할 단원이 없어요.</p>');
@@ -1942,8 +1947,11 @@ function dashReadNew(x, studs) {
           const n = noteOf(s.id, x.key, e.write), kws = (e.hint || '').split(',').map(w => w.trim()).filter(Boolean), flat = n ? n.text.replace(/\s+/g, '').toLowerCase() : '';
           return `<div class="eq"><div class="tm">${esc(e.label || '')}</div><span class="body">${n ? esc(n.text) : '미제출'}</span>
             ${n && kws.length ? `<div class="kw">${kws.map(w => `<span class="${flat.includes(w.replace(/\s+/g, '').toLowerCase()) ? 'hit' : ''}">${esc(w)}</span>`).join('')}</div>` : ''}
-            ${n ? `<div class="tm">${fmtTime(n.first) === fmtTime(n.last) ? `제출 ${fmtTime(n.first)}` : `처음 ${fmtTime(n.first)} · 수정 ${fmtTime(n.last)}`}</div>` : ''}</div>`;
-        }).join('')}${fbForm(s.id, x.key)}</div>
+            ${n ? `<div class="tm">${fmtTime(n.first) === fmtTime(n.last) ? `제출 ${fmtTime(n.first)}` : `처음 ${fmtTime(n.first)} · 수정 ${fmtTime(n.last)}`}</div>${fbForm(s.id, x.key, e.write)}` : ''}</div>`;
+        }).join('')}${(x.L.applies || []).map(a => {
+          const n = noteOf(s.id, x.key, 'apply' + a.n);
+          return `<div class="eq"><div class="tm">개념적용 ${esc(a.n)}${a.sec ? ` · ${esc(a.sec)}` : ''} · ${esc(a.q)}</div><span class="body">${n ? esc(n.text) : '미제출'}</span>${n ? `<div class="tm">${fmtTime(n.first) === fmtTime(n.last) ? `제출 ${fmtTime(n.first)}` : `처음 ${fmtTime(n.first)} · 수정 ${fmtTime(n.last)}`}</div>${fbForm(s.id, x.key, 'apply' + a.n)}` : ''}</div>`;
+        }).join('')}<div class="tm" style="margin-top:8px">단원 전체 코멘트</div>${fbForm(s.id, x.key)}</div>
         <div class="sc">${bl ? `빈칸 <b>${esc(bl.text)}</b>${bf && bf.text !== bl.text ? `<div class="oxd">첫 풀이 ${esc(bf.text)}</div>` : ''}` : '<span class="muted">빈칸 -</span>'}<div>${ox ? `OX <b>${esc(ox.text)}</b>` : '<span class="muted">OX -</span>'}</div></div>
       </div>`;
     }).join('') || '<p class="muted">해당하는 학생이 없어요.</p>'}</div>`;
@@ -1973,12 +1981,13 @@ window.copyMissing = async () => {
 };
 
 const PRESETS = ['핵심 개념을 정확히 정리했어요.', '제시어를 모두 활용해 잘 정리했어요.', '제시어를 더 넣어서 다시 정리해 보세요.', '원인과 결과를 연결해서 써 보세요.', '내용이 부족해요. 개념 요약을 다시 읽고 고쳐 써 보세요.'];
-function fbForm(sid, unit) {
-  const sc0 = (noteOf(sid, unit, 'fbScore') || {}).text || '', cm = (noteOf(sid, unit, 'fbComment') || {}).text || '';
-  return `<div class="fbx" data-sid="${esc(sid)}" data-score="${esc(sc0)}">
+function fbForm(sid, unit, item) {
+  const suf = item ? '_' + item : '';
+  const sc0 = (noteOf(sid, unit, 'fbScore' + suf) || {}).text || '', cm = (noteOf(sid, unit, 'fbComment' + suf) || {}).text || '';
+  return `<div class="fbx" data-sid="${esc(sid)}" data-item="${esc(item || '')}" data-score="${esc(sc0)}">
     <div class="sbs" role="group" aria-label="점수 (5점 만점)">${[0, 1, 2, 3, 4, 5].map(n => `<button class="${String(n) === sc0 ? 'on' : ''}" onclick="pickScore(this,${n})" aria-label="${n}점">${n}</button>`).join('')}</div>
     <select aria-label="빠른 코멘트" onchange="usePreset(this)"><option value="">빠른 코멘트</option>${PRESETS.map(t => `<option>${esc(t)}</option>`).join('')}</select>
-    <input data-f="comment" value="${esc(cm)}" placeholder="학생에게 보일 한 줄 코멘트" maxlength="300" onkeydown="if(event.key==='Enter')saveFb(this)">
+    <input data-f="comment" value="${esc(cm)}" placeholder="${item ? '이 답에 남길 코멘트' : '학생에게 보일 한 줄 코멘트'}" maxlength="300" onkeydown="if(event.key==='Enter')saveFb(this)">
     <button class="btn sm" onclick="saveFb(this)">저장</button><span class="st">${sc0 || cm ? '저장됨' : ''}</span></div>`;
 }
 window.pickScore = (btn, n) => {   // 점수 버튼을 누르면 바로 저장돼요 (같은 점수를 다시 누르면 비움)
@@ -1997,13 +2006,15 @@ window.saveFb = async el => {
   const score = box.dataset.score || '', comment = box.querySelector('[data-f="comment"]').value.trim();
   st.textContent = '저장 중…';
   try {
-    const r = await api('feedback', { sid, unit: dashState.unit, score, comment });
+    const item = box.dataset.item || '', suf = item ? '_' + item : '';
+    const r = await api('feedback', { sid, unit: dashState.unit, score, comment, item });
     if (!r.ok) throw new Error(r.error);
-    [['fbScore', score], ['fbComment', comment]].forEach(([f, v]) => {
+    [['fbScore' + suf, score], ['fbComment' + suf, comment]].forEach(([f, v]) => {
       const n = noteOf(sid, dashState.unit, f);
       if (n) n.text = v; else dashData.notes.push({ id: sid, unit: dashState.unit, field: f, text: v });
     });
     st.textContent = '저장됨';
+    if (item) { st.textContent = '저장됨'; return; }
     const t = $('fb-tile'), tmp = document.createElement('div');   // 평균 점수 칸만 다시 계산
     tmp.innerHTML = dashBody(); const nt = tmp.querySelector('#fb-tile'); if (t && nt) t.innerHTML = nt.innerHTML;
   } catch (e) { if (e.message !== 'EXPIRED') st.textContent = '저장 실패'; }
