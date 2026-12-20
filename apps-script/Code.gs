@@ -423,8 +423,11 @@ function feedback(req) {
   if (score !== '' && !/^[0-5]$/.test(score)) return { ok: false, error: '점수는 0~5 사이로 입력해 주세요.' };
   let comment = String(req.comment || '').slice(0, 300);
   if (/^[=+\-@]/.test(comment)) comment = "'" + comment;
-  writeNote(st.id, st.name, unit, 'fbScore', score);
-  writeNote(st.id, st.name, unit, 'fbComment', comment);
+  const item = String(req.item || '');   // 문항별 피드백이면 essay1, apply2 처럼 항목 이름이 와요
+  if (item && !/^(essay|apply)\d{1,3}$/.test(item)) return { ok: false, error: '항목 이름이 올바르지 않아요.' };
+  const suf = item ? '_' + item : '';
+  writeNote(st.id, st.name, unit, 'fbScore' + suf, score);
+  writeNote(st.id, st.name, unit, 'fbComment' + suf, comment);
   return { ok: true };
 }
 
