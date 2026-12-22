@@ -553,6 +553,47 @@ body.sky-on{overflow-x:clip}
 .opgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px}
 .opitem{display:flex;align-items:flex-start;gap:8px;padding:6px 4px;cursor:pointer}
 .opitem small{color:var(--faint)}
+/* 개념적용: 문제은행 객관식 */
+.bkqs{display:flex;flex-direction:column;gap:18px;margin-bottom:26px}
+.bkq{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:14px}
+.bkq-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;color:var(--faint)}
+.bkq-top b{color:var(--ink);font-size:14px}
+.bkq-top .btag{padding:2px 8px;border-radius:999px;background:var(--sea-soft);color:var(--sea);font-weight:700}
+.bkq-top .first{margin-left:auto;font-weight:700}
+.bkq-top .first.ok{color:var(--ok)} .bkq-top .first.no{color:var(--coral)}
+.bkq-paper{background:#fff;color:#1e293b;border-radius:12px;padding:16px 18px;font-size:15px}
+.bkq-paper .qh{line-height:1.75;word-break:keep-all;overflow-wrap:anywhere}
+.bkq-paper .qh .p{margin:.2em 0;min-height:.5em}
+.bkq-paper .qh .p.c{text-align:center} .bkq-paper .qh .p.r{text-align:right}
+.bkq-paper .qh img{display:inline-block;max-width:100%;height:auto;vertical-align:middle;background:#fff}
+.bkq-paper .qh img:not([src]){min-height:60px;min-width:120px;background:#f1f5f9;border-radius:6px}
+.bkq-paper .qh .q-box{border:1px solid #94a3b8;border-radius:4px;padding:.5em .8em;margin:.4em 0;text-align:left}
+.bkq-paper .qh .q-bogi{border:1px solid #64748b;padding:.9em 1em .6em;margin:1em 0 .5em;position:relative;text-align:left}
+.bkq-paper .qh .bogi-t{position:absolute;top:-.8em;left:50%;transform:translateX(-50%);background:#fff;padding:0 .6em;font-size:.9em;font-weight:700;white-space:nowrap}
+.bkq-paper .qh table.q-tbl{border-collapse:collapse;margin:.5em auto;max-width:100%;font-size:.93em}
+.bkq-paper .qh table.q-tbl td{border:1px solid #94a3b8;padding:.25em .55em;text-align:center;vertical-align:middle}
+.bkq-paper .qh table.q-tbl td .p{margin:0}
+.bkq-paper .qh .lbl{display:inline-block;margin:.7em 0 .15em;padding:.05em .55em;border-radius:999px;background:#e6f4f1;color:#0a7d73;font-size:.8em;font-weight:700}
+.bkq-paper .qh .eq.fail{font-family:ui-monospace,monospace;font-size:.85em;color:#64748b}
+.bkq-paper .qh u{text-underline-offset:3px}
+.bkq-chs{display:grid;gap:8px;margin-top:14px}
+.bkq-chs.short{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:560px){.bkq-chs.short{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bkq-ch{display:flex;gap:.55em;align-items:flex-start;text-align:left;width:100%;padding:.55em .8em;border:2px solid #e2e8f0;border-radius:.8em;background:#fff;color:#1e293b;font:inherit;cursor:pointer}
+.bkq-ch:hover:not(:disabled){border-color:#0a7d73;background:#f0faf8}
+.bkq-ch .no{flex-shrink:0;font-weight:900;color:#475569}
+.bkq-ch.sel{border-color:#0a7d73;background:#e6f4f1}
+.bkq-ch.ok{border-color:#10b981;background:#ecfdf5} .bkq-ch.bad{border-color:#f87171;background:#fef2f2}
+.bkq-ch:disabled{cursor:default}
+.bkq-ch .qh{flex:1;min-width:0}
+.bkq-ccols{display:grid;flex:1;min-width:0;gap:.2em .8em;text-align:center;align-items:center}
+.bkq-head{display:flex;gap:.55em;padding:0 calc(.8em + 2px);font-size:.9em;font-weight:700;color:#475569}
+.bkq-head .no{visibility:hidden;flex-shrink:0;font-weight:900}
+.bkq-head .bkq-ccols>span{border-bottom:1.5px solid #cbd5e1;padding-bottom:.15em}
+.bkq-res{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;min-height:34px}
+.bkq-res .r{font-weight:800;font-size:15px} .bkq-res .r.ok{color:var(--ok)} .bkq-res .r.no{color:var(--coral)}
+.bkq-res .m{font-size:13px;color:var(--faint)}
+.bkq-load{color:var(--faint);font-size:14px;padding:6px 2px}
 </style>
 </head>
 <body>
@@ -701,6 +742,11 @@ function demoApi(action, d) {
     db.notes[d.unit][d.field] = d.text;
     db.times[tk] = { first: (db.times[tk] || {}).first || now, last: now };
     save(); return { ok: true };
+  }
+  if (action === 'bankAnswer') {
+    db.notes = db.notes || {}; db.notes[d.unit] = db.notes[d.unit] || {};
+    const f = 'bq' + d.n; if (db.notes[d.unit][f] != null) return { ok: true, recorded: false, kept: db.notes[d.unit][f] };
+    db.notes[d.unit][f] = d.ok ? '1' : '0'; save(); return { ok: true, recorded: true };
   }
   if (action === 'dash') return demoDash(db);
   if (action === 'gradeOx') {   // 체험 모드: 예시 파일의 정답으로 채점
@@ -969,17 +1015,20 @@ function viewStudy() {
 /* 개념적용: 선생님이 낸 '생각해볼 문제' */
 function viewApply(sid, code) {
   const s = sid && subjectById(sid), u = s && allUnits(s).find(x => x.code === code);
-  if (u && (u.applies || []).length) {
+  const nAp = x => (x.applies || []).length + (x.bankqs || []).length;
+  if (u && nAp(u)) {
     const unitKey = `${s.id}|${u.code}`;
     curUnit = { s, u, L: { steps: [] }, unitKey, st: { oxs: {}, cur: 0, warned: {} }, apply: true }; pages = [];
+    const bqs = u.bankqs || [], aps = u.applies || [];
     return `<div class="crumbs"><a href="#/">홈</a>${ic('right')}<a href="#/apply">개념적용</a></div>
-      <h1>${esc(u.title)}</h1><p class="lead">배운 내용을 떠올려 내 생각을 써 보세요. 저장하면 선생님이 볼 수 있어요.</p>
-      <div class="applyqs" style="--c:${sc(s)}">${u.applies.map(a => renderWrite({ b: { write: 'apply' + a.n, label: a.q, outline: a.outline, sec: a.sec, placeholder: '내 생각을 적어 보세요.', hasModel: true }, st: { id: '' } })).join('')}</div>`;
+      <h1>${esc(u.title)}</h1><p class="lead">${bqs.length ? '먼저 문제를 풀고, ' : ''}${aps.length ? '배운 내용을 떠올려 내 생각을 써 보세요. 저장하면 선생님이 볼 수 있어요.' : '답을 고르면 맞았는지 바로 알려 줘요. 처음 고른 답이 기록돼요.'}</p>
+      ${bqs.length ? `<h2>객관식 문제</h2><div class="bkqs" id="bqs">${bqs.map(b => `<div class="bkq" id="bq-${esc(b.n)}"><div class="bkq-top"><b>${esc(b.n)}.</b><span class="btag">${esc(b.label)} · ${esc(b.num)}번</span><span class="first" id="bqf-${esc(b.n)}"></span></div><div class="bkq-load">문제를 불러오는 중…</div></div>`).join('')}</div>` : ''}
+      ${aps.length ? `${bqs.length ? '<h2>생각해볼 문제</h2>' : ''}<div class="applyqs" style="--c:${sc(s)}">${aps.map(a => renderWrite({ b: { write: 'apply' + a.n, label: a.q, outline: a.outline, sec: a.sec, placeholder: '내 생각을 적어 보세요.', hasModel: true }, st: { id: '' } })).join('')}</div>` : ''}`;
   }
-  const list = mySubjects().map(s => ({ s, us: allUnits(s).filter(x => (x.applies || []).length) })).filter(v => v.us.length);
+  const list = mySubjects().map(s => ({ s, us: allUnits(s).filter(nAp) })).filter(v => v.us.length);
   return `<div class="crumbs"><a href="#/">홈</a>${ic('right')}개념적용</div>
     <h1>개념적용</h1>
-    ${list.length ? list.map(v => `<h2>${esc(v.s.title)}</h2><div class="links">${v.us.map(x => `<a class="lk" href="#/apply/${esc(v.s.id)}/${esc(x.code)}">${ic('help')}<div><b>${esc(x.title)}</b><span>생각해볼 문제 ${x.applies.length}개</span></div></a>`).join('')}</div>`).join('') : '<div class="banner">아직 올라온 생각해볼 문제가 없어요. 선생님이 문제를 올리면 여기에 나와요.</div>'}`;
+    ${list.length ? list.map(v => `<h2>${esc(v.s.title)}</h2><div class="links">${v.us.map(x => `<a class="lk" href="#/apply/${esc(v.s.id)}/${esc(x.code)}">${ic('help')}<div><b>${esc(x.title)}</b><span>${[(x.bankqs || []).length ? `객관식 ${x.bankqs.length}개` : '', (x.applies || []).length ? `생각해볼 문제 ${x.applies.length}개` : ''].filter(Boolean).join(' · ')}</span></div></a>`).join('')}</div>`).join('') : '<div class="banner">아직 올라온 생각해볼 문제가 없어요. 선생님이 문제를 올리면 여기에 나와요.</div>'}`;
 }
 
 /* 문제은행: 내 과목의 문제은행 */
@@ -1139,7 +1188,7 @@ function applyContent(data) {
     if (!ch) { ch = { title: x.chapter || '기타', units: [], fromSheet: true }; s.chapters.push(ch); }
     const id = `sheet:${s.id}:${x.code}`;
     if (x.locked) ch.units.push({ code: x.code, title: x.title, locked: true, week: x.week, fromSheet: true });   // 아직 열리지 않은 단원
-    else { LESSONS[id] = buildLesson(x, s); ch.units.push({ code: x.code, title: x.title, lesson: id, fromSheet: true, applies: x.applies || [] }); }
+    else { LESSONS[id] = buildLesson(x, s); ch.units.push({ code: x.code, title: x.title, lesson: id, fromSheet: true, applies: x.applies || [], bankqs: x.bankqs || [] }); }
     ch.units.sort((a, b) => a.code.localeCompare(b.code, 'ko', { numeric: true }));
   });
 }
@@ -1162,7 +1211,7 @@ function buildLesson(x, s) {
     ...(x.confuse.length ? [{ confuse: x.confuse }] : []),
     { question: true },
   ] });
-  return { goal: x.goal, time: x.time, img: 'images/', steps, applies: x.applies || [] };
+  return { goal: x.goal, time: x.time, img: 'images/', steps, applies: x.applies || [], bankqs: x.bankqs || [] };
 }
 
 /* 단계 안의 블록들을 '장'으로 나누기
@@ -1680,6 +1729,7 @@ async function loadNotes(s, u) {
     Object.entries(r.notes || {}).forEach(([f, t]) => { if (f.startsWith('_m_')) showModel(f.slice(3), t); });
     if (r.notes.confuse) document.querySelectorAll('#cf button').forEach(b => b.classList.toggle('on', b.dataset.v === r.notes.confuse));
     pages.forEach(p => { if (p.kind === 'oxsum') renderOxSum(p.bid); if (p.kind === 'blank') refreshBlank(p.bid); });
+    if (curUnit.apply) paintBqFirst();
     renderDonePage();
   } catch { }
 }
@@ -1719,10 +1769,12 @@ function viewPortfolio() {
     <p style="margin-top:26px"><button class="btn ghost" onclick="openPw()">${ic('key')} 비밀번호 바꾸기</button></p>`;
 }
 /* 포트폴리오·대시보드 공용: 빈칸 점수와 서술형 답 */
+const bqPf = (L, get) => { const bs = (L && L.bankqs) || [], t = bs.filter(b => get('bq' + b.n)); return t.length ? `<div class="pf-bl">${ic('target')} 개념적용 객관식 <b>${t.filter(b => get('bq' + b.n) === '1').length}/${t.length}</b> <span class="muted">맞힘 (처음 풀이)</span></div>` : ''; };
 function pfNewHtml(L, get) {
   const bl = get('blank'), bf = get('blankFirst'), es = essaysOf(L);
   return `<div class="pf-sum">${bl ? `<div class="pf-bl">${ic('type')} 빈칸 채우기 <b>${esc(bl)}</b>${bf && bf !== bl ? ` <span class="muted">(첫 풀이 ${esc(bf)})</span>` : ''}</div>` : '<div class="pf-bl muted">빈칸 채우기를 아직 하지 않았어요.</div>'}
     ${es.map((e, i) => { const t = get(e.write); return `<div class="pf-es"><div class="tm">서술형 ${i + 1} · ${esc(e.label || '')}</div>${t ? esc(t) : '<span class="muted">아직 쓰지 않았어요.</span>'}${fbBox(get('fbScore_' + e.write), get('fbComment_' + e.write))}</div>`; }).join('')}
+    ${bqPf(L, get)}
     ${(L.applies || []).map(a => { const t = get('apply' + a.n); return t ? `<div class="pf-es"><div class="tm">개념적용 ${esc(a.n)} · ${esc(a.q)}</div>${esc(t)}${fbBox(get('fbScore_apply' + a.n), get('fbComment_apply' + a.n))}</div>` : ''; }).join('')}</div>`;
 }
 let pfSubj = '';
@@ -1743,6 +1795,7 @@ async function loadPortfolio() {
           <div class="pf-top"><div><div class="code">${esc(u.code)}</div><b>${esc(u.title)}</b></div>
             <div class="pf-score">${n.ox ? `OX <b>${esc(n.ox)}</b>` : '<span class="muted">OX 미응시</span>'}</div></div>
           ${newFlow(LESSONS[u.lesson]) ? pfNewHtml(LESSONS[u.lesson], k => n[k]) : `<div class="pf-sum">${n.summary ? esc(n.summary) : '<span class="muted">아직 개념 정리를 하지 않았어요.</span>'}</div>`}
+          ${!newFlow(LESSONS[u.lesson]) ? bqPf(LESSONS[u.lesson], k => n[k]) : ''}
           ${n.question ? `<div class="pf-q">${ic('chat')} 내가 남긴 질문 · ${esc(n.question)}</div>` : ''}
           ${n.fbScore || n.fbComment ? `<div style="margin-top:10px">${fbBox(n.fbScore, n.fbComment)}</div>` : ''}
           ${bar(p, false)}
@@ -2024,10 +2077,20 @@ window.saveFb = async el => {
 };
 
 /* ② 문항별 정답률 */
+function bankStats(x, studs) {
+  const bqs = x.L.bankqs || [];
+  if (!bqs.length) return '';
+  return `<h2>개념적용 객관식 <small class="muted" style="font-size:13px;font-weight:500">처음 풀이 기준</small></h2>
+    <div class="items">${bqs.map(b => {
+      const rs = studs.map(s => noteOf(s.id, x.key, 'bq' + b.n)).filter(Boolean).map(n => n.text);
+      const n = rs.filter(t => t === '1').length, pct = rs.length ? Math.round(n / rs.length * 100) : 0;
+      return `<div class="item ${rs.length && pct < 60 ? 'low' : ''}"><div class="iq">${esc(b.n)}. ${esc(b.label)} ${esc(b.num)}번</div><div class="ibar"><i style="width:${pct}%"></i></div><div class="ip">${rs.length ? `<b>${pct}%</b> <span>${n}/${rs.length}명</span>` : '<span>아직 푼 학생 없음</span>'}</div></div>`;
+    }).join('')}</div>`;
+}
 function dashItems(x, studs) {
   const qs = (oxBlockOf(x.L) || { ox: [] }).ox;
   const det = studs.map(s => noteOf(s.id, x.key, 'oxDetail')).filter(Boolean).map(n => n.text);
-  if (!det.length) return '<p class="muted">아직 OX를 푼 학생이 없어요.</p>' + confuseStats(x, studs);
+  if (!det.length) return '<p class="muted">아직 OX를 푼 학생이 없어요.</p>' + bankStats(x, studs) + confuseStats(x, studs);
   return `<p class="muted" style="margin:0 0 12px">${det.length}명 응시 · 정답률이 낮은 문항은 빨간색으로 표시돼요.</p>
     <div class="items">${qs.map((q, i) => {
       const n = det.filter(d => d[i] === '1').length, pct = Math.round(n / det.length * 100);
@@ -2036,7 +2099,7 @@ function dashItems(x, studs) {
         <div class="ibar"><i style="width:${pct}%"></i></div>
         <div class="ip"><b>${pct}%</b> <span>${n}/${det.length}명</span></div>
       </div>`;
-    }).join('')}</div>${confuseStats(x, studs)}`;
+    }).join('')}</div>${bankStats(x, studs)}${confuseStats(x, studs)}`;
 }
 function confuseStats(x, studs) {
   const blk = x.L.steps.flatMap(st => st.blocks).find(b => b.confuse);
@@ -2163,6 +2226,108 @@ async function loadDash() {
 }
 
 /* ============================================================
+   개념적용 객관식 — 문제은행(지구과학·통합과학)의 문제를 그대로 가져와 풀기
+   - 시트 '개념적용 문제' 탭에 단원코드 · 주제 · 번호(한글 파일 번호)를 적으면 나와요.
+   - 답을 고르면 맞았는지만 알려 주고, 처음 고른 결과(맞힘/틀림)만 기록해요.
+   ============================================================ */
+const BQ_CIRC = ['①', '②', '③', '④', '⑤'];
+const bqCache = {}, bqPick = {}, bqMulti = {};
+const bqGet = url => bqCache[url] || (bqCache[url] = fetch(url, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { delete bqCache[url]; throw e; }));
+const bqStrip = h => (h || '').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
+let katexLoading;
+function loadKatex() {
+  if (window.katex) return Promise.resolve();
+  if (!katexLoading) katexLoading = new Promise(res => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css'; document.head.appendChild(l);
+    const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js'; sc.onload = res; sc.onerror = res; document.head.appendChild(sc);
+  });
+  return katexLoading;
+}
+async function bqHydrate(root, b, q) {
+  await loadKatex();
+  root.querySelectorAll('.eq:not([data-done])').forEach(el => {
+    el.dataset.done = '1';
+    try { katex.render(el.dataset.tex, el, { throwOnError: true, strict: 'ignore' }); } catch (e) { el.textContent = el.dataset.tex; el.classList.add('fail'); }
+  });
+  const packs = await Promise.all((q.p || []).map(k => bqGet(`${b.url}data/img/${encodeURIComponent(b.code + '-' + k)}.json`).catch(() => ({}))));
+  const all = Object.assign({}, ...packs);
+  root.querySelectorAll('img[data-img]').forEach(img => { const src = all[img.dataset.img]; if (src) img.src = src; else img.alt = '그림을 불러오지 못했어요'; });
+}
+const bqKey = b => `${curUnit.unitKey}|bq${b.n}`;
+const bqAns = q => q.ma || (q.a ? [Number(q.a)] : []);
+function bqChoices(b, q) {
+  const st = bqPick[bqKey(b)], done = !!st, sel = done ? st.sel : (bqMulti[bqKey(b)] || []);
+  const cls = i => sel.includes(i + 1) ? (done ? (st.ok ? 'ok' : 'bad') : 'sel') : '';
+  const btn = (i, inner) => `<button class="bkq-ch ${cls(i)}" ${done ? 'disabled' : ''} onclick="pickBq('${esc(b.n)}',${i + 1})"><span class="no">${BQ_CIRC[i]}</span>${inner}</button>`;
+  if (q.chc && q.cols) {
+    const gt = `grid-template-columns:repeat(${q.cols.length},minmax(0,1fr))`;
+    return `<div class="bkq-chs"><div class="bkq-head"><span class="no">①</span><span class="bkq-ccols" style="${gt}">${q.cols.map(c => `<span class="qh">${c || ''}</span>`).join('')}</span></div>${q.chc.map((segs, i) => btn(i, `<span class="qh bkq-ccols" style="${gt}">${segs.map(x => `<span>${x}</span>`).join('')}</span>`)).join('')}</div>`;
+  }
+  if (q.ch) {
+    const short = q.ch.every(c => bqStrip(c).length <= 14 && !/<img|<table|q-box/.test(c));
+    return `<div class="bkq-chs ${short ? 'short' : ''}">${q.ch.map((c, i) => btn(i, `<span class="qh">${c || '&nbsp;'}</span>`)).join('')}</div>`;
+  }
+  return `<div class="bkq-chs short">${BQ_CIRC.map((c, i) => btn(i, '')).join('')}</div>`;
+}
+function bqResult(b, q) {
+  const st = bqPick[bqKey(b)];
+  if (!st) return q.ma ? `<span class="m">답이 ${q.ma.length}개예요. 모두 고른 뒤 확인을 누르세요.</span><button class="btn" onclick="confirmBq('${esc(b.n)}')" ${(bqMulti[bqKey(b)] || []).length ? '' : 'disabled'}>확인</button>` : '';
+  return `<span class="r ${st.ok ? 'ok' : 'no'}">${st.ok ? '맞았어요!' : '틀렸어요.'}</span>${st.ok ? '' : `<button class="btn" onclick="retryBq('${esc(b.n)}')">다시 풀기</button>`}<span class="m">${st.msg || ''}</span>`;
+}
+function bqPaint(b) {
+  const box = $('bq-' + b.n), q = b._q; if (!box || !q) return;
+  box.querySelector('.bkq-chs-wrap').innerHTML = bqChoices(b, q);
+  box.querySelector('.bkq-res').innerHTML = bqResult(b, q);
+  bqHydrate(box.querySelector('.bkq-chs-wrap'), b, q);
+}
+function paintBqFirst() {
+  ((curUnit && curUnit.u.bankqs) || []).forEach(b => {
+    const v = notes[bqKey(b)], el = $('bqf-' + b.n); if (!el) return;
+    el.className = 'first' + (v === '1' ? ' ok' : v === '0' ? ' no' : '');
+    el.textContent = v === '1' ? '처음 풀이: 맞힘' : v === '0' ? '처음 풀이: 틀림' : '';
+  });
+}
+async function loadBankQs(cu) {
+  const bqs = cu.u.bankqs || [];
+  await Promise.all(bqs.map(async b => {
+    const box = $('bq-' + b.n); if (!box) return;
+    try {
+      const d = await bqGet(`${b.url}data/q/${encodeURIComponent(b.code)}.json`);
+      const q = (d.items || []).find(x => String(x.n) === String(b.num));
+      if (curUnit !== cu) return;
+      if (!q) { box.querySelector('.bkq-load').textContent = `문제를 찾지 못했어요. (${b.label} ${b.num}번) 선생님께 알려 주세요.`; return; }
+      b._q = q;
+      box.querySelector('.bkq-load').outerHTML = `<div class="bkq-paper"><div class="qh">${q.q}</div><div class="bkq-chs-wrap"></div></div><div class="bkq-res"></div>`;
+      bqHydrate(box.querySelector('.bkq-paper > .qh'), b, q);
+      bqPaint(b);
+    } catch (e) { const l = box.querySelector('.bkq-load'); if (l) l.textContent = '문제를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }
+  }));
+  paintBqFirst();
+}
+const bqOf = n => ((curUnit && curUnit.u.bankqs) || []).find(b => String(b.n) === String(n));
+window.pickBq = (n, i) => {
+  const b = bqOf(n); if (!b || !b._q || bqPick[bqKey(b)]) return;
+  if (b._q.ma) { const k = bqKey(b), s = new Set(bqMulti[k] || []); s.has(i) ? s.delete(i) : s.add(i); bqMulti[k] = [...s]; bqPaint(b); return; }
+  gradeBq(b, [i]);
+};
+window.confirmBq = n => { const b = bqOf(n); if (b) gradeBq(b, bqMulti[bqKey(b)] || []); };
+window.retryBq = n => { const b = bqOf(n); if (!b) return; delete bqPick[bqKey(b)]; delete bqMulti[bqKey(b)]; bqPaint(b); };
+async function gradeBq(b, sel) {
+  const A = bqAns(b._q), ok = sel.length === A.length && A.every(k => sel.includes(Number(k)));
+  const k = bqKey(b), first = notes[k] == null;
+  bqPick[k] = { sel, ok, msg: '' }; bqPaint(b);
+  if (!session || !first) { if (!first) { bqPick[k].msg = '처음 풀이 결과가 이미 기록되어 있어요.'; bqPaint(b); } return; }
+  notes[k] = ok ? '1' : '0'; paintBqFirst();
+  try {
+    const r = await api('bankAnswer', { unit: curUnit.unitKey, code: curUnit.u.code, n: b.n, ok });
+    if (!r.ok) throw new Error(r.error);
+    if (r.kept != null) notes[k] = r.kept;
+    bqPick[k].msg = r.recorded ? '기록했어요.' : '처음 풀이 결과가 이미 기록되어 있어요.';
+  } catch (e) { if (e.message !== 'EXPIRED') { delete notes[k]; bqPick[k].msg = '기록하지 못했어요. 새로고침 뒤 다시 풀어 주세요.'; } }
+  paintBqFirst(); bqPaint(b);
+}
+
+/* ============================================================
    주소(#/과목/단원)에 따라 화면 고르기
    ============================================================ */
 function route() {
@@ -2178,7 +2343,7 @@ function route() {
   if (sid === 'study') { $('app').innerHTML = viewStudy(); return; }
   if (sid === 'apply') {
     $('app').innerHTML = viewApply(code, location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent)[2]);
-    if (curUnit && curUnit.apply) { document.querySelectorAll('.applyqs textarea').forEach(updateHints); loadNotes(curUnit.s, curUnit.u); }
+    if (curUnit && curUnit.apply) { document.querySelectorAll('.applyqs textarea').forEach(updateHints); loadNotes(curUnit.s, curUnit.u); loadBankQs(curUnit); }
     return;
   }
   if (sid === 'dash') { $('app').innerHTML = viewDash(); return; }

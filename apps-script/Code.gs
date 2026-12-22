@@ -20,6 +20,9 @@
    - OX         : 단원코드 | 번호 | 문항 | 정답 | 해설
    - 뉴스       : 단원코드 | 제목 | 출처 | 날짜 | 링크 | 요약 | 질문 | 설명
    - 헷갈린개념 : 단원코드 | 보기
+   - 개념적용 문제 : 단원코드 | 순서 | 주제 | 번호   ← 문제은행 문제를 '주제 + 한글 파일 번호'로 가져와요.
+                 주제 목록은 메뉴 [문제은행 주제 목록 새로고침]을 누르면 '문제은행 주제' 탭에 채워지고 드롭다운이 붙어요.
+                 학생이 처음 푼 결과(맞힘 1 / 틀림 0)가 '기록' 탭에 bq순서 항목으로 남아요.
    ※ OX 정답과 모범 정리는 사이트 코드에 들어가지 않고, 서버에서만 확인해요.
    ============================================================ */
 
@@ -38,7 +41,14 @@ const MAX_FAILS = 5;            // 비밀번호를 이 횟수만큼 틀리면
 const LOCK_MINUTES = 10;        // 이 시간 동안 로그인을 막아요
 const LOCKED_FIELDS = ['ox', 'oxDetail', 'blankFirst'];   // 처음 기록한 뒤에는 바뀌지 않는 항목
 const T_UNITS = '단원', T_OX = 'OX', T_NEWS = '뉴스', T_CONFUSE = '헷갈린개념', T_BLANK = '빈칸', T_ESSAY = '서술형', T_REF = '참고자료', T_APPLY = '개념적용';
-const CONTENT_TABS = [T_UNITS, T_OX, T_NEWS, T_CONFUSE, T_BLANK, T_ESSAY, T_REF, T_APPLY];
+const T_BANKQ = '개념적용 문제';        // 문제은행에서 가져올 문제: 단원코드 | 순서 | 주제 | 번호
+const T_BANKLIST = '문제은행 주제';      // 주제 드롭다운 목록 (메뉴 [문제은행 주제 목록 새로고침]이 채워요)
+const CONTENT_TABS = [T_UNITS, T_OX, T_NEWS, T_CONFUSE, T_BLANK, T_ESSAY, T_REF, T_APPLY, T_BANKQ, T_BANKLIST];
+/* 문제은행 사이트 주소 — 주소가 바뀌면 여기만 고치면 돼요 */
+const BANK_SITES = [
+  { name: '지구과학 문제은행', url: 'https://earth516.github.io/Earth_Test/' },
+  { name: '통합과학 문제은행', url: 'https://earth516.github.io/Integrated_test/' },
+];
 const CONTENT_CACHE = 'content_v1';
 const SHEET_OPEN = '진도공개';
 
@@ -130,6 +140,7 @@ function onOpen() {
     .addItem('주차까지 열기 (반 선택)', 'openByWeek')
     .addItem('사이트 내용 바로 반영', 'clearContentCache')
     .addItem('필터·드롭다운 적용', 'applySheetTools')
+    .addItem('문제은행 주제 목록 새로고침', 'refreshBankTopics')
     .addItem('내용 탭 만들기 (처음 한 번)', 'setupContent')
     .addToUi();
 }
@@ -162,6 +173,7 @@ function getContent() {
   const hit = cache.get(CONTENT_CACHE);
   if (hit) return JSON.parse(hit);
   const ox = readTable(T_OX), news = readTable(T_NEWS), conf = readTable(T_CONFUSE), blank = readTable(T_BLANK), essay = readTable(T_ESSAY), ref = readTable(T_REF), apply = readTable(T_APPLY);
+  const bankq = readBankQs();
   const byNum = (a, b) => Number(a['번호']) - Number(b['번호']);
   const units = readTable(T_UNITS).filter(u => u['단원코드'] && u['공개'] !== 'X').map(u => {
     const code = u['단원코드'];
@@ -177,6 +189,7 @@ function getContent() {
       blanks: blank.filter(b => b['단원코드'] === code && b['문장']).sort(byNum).map(b => ({ q: String(b['문장']).replace(/\{[^}]*\}/g, '{{}}'), sec: b['소제목'] || '' })),   // 정답은 빼고 보내요
       refs: ref.filter(r => r['단원코드'] === code && r['주소'] && /^https?:\/\//.test(String(r['주소']).trim())).map(r => ({ sec: r['소제목'] || '', title: r['제목'] || '참고 자료', kind: r['종류'] || '', url: String(r['주소']).trim(), embed: String(r['열기'] || '').trim() === '삽입' })),
       applies: apply.filter(a => a['단원코드'] === code && a['문제']).sort(byNum).map(a => ({ n: a['번호'], q: a['문제'], outline: a['힌트'], sec: a['소제목'] || '' })),
+      bankqs: bankq.filter(b => b.unit === code).map(({ unit, ...b }) => b),
       essays: essay.filter(e => e['단원코드'] === code && e['질문']).sort(byNum).map(e => ({ n: e['번호'], q: e['질문'], hint: e['제시어'], outline: e['힌트'], sec: e['소제목'] || '' })),
     };
   });
@@ -260,6 +273,7 @@ function doPost(e) {
       case 'content':  return out(contentFor(userOf(req.token)));
       case 'gradeOx':  return out(withUser(req, u => gradeOx(u, req)));
       case 'gradeBlank': return out(withUser(req, u => gradeBlank(u, req)));
+      case 'bankAnswer': return out(withUser(req, u => bankAnswer(u, req)));
       case 'progress': return out(withUser(req, u => ({ ok: true, done: getDone(u.id) })));
       case 'mark':     return out(withUser(req, u => mark(u, req)));
       case 'notes':    return out(withUser(req, u => {
@@ -380,7 +394,7 @@ function saveNote(u, req) {
   if (/^[=+\-@]/.test(text)) text = "'" + text;   // 수식으로 바뀌지 않게
   if (!unit || !field) return { ok: false, error: '저장할 위치가 없어요.' };
   if (req.code && !isOpenFor(String(req.code), u, readOpen())) return { ok: false, error: '아직 열리지 않은 단원이에요.' };
-  if (field.startsWith('fb') || field.startsWith('blank') || LOCKED_FIELDS.includes(field)) return { ok: false, error: '직접 저장할 수 없는 항목이에요.' };
+  if (field.startsWith('fb') || field.startsWith('blank') || /^bq\d+$/.test(field) || LOCKED_FIELDS.includes(field)) return { ok: false, error: '직접 저장할 수 없는 항목이에요.' };
   const res = writeNote(u.id, u.name, unit, field, text);
   if (field === 'summary' && req.code) { const r = findUnitRow(String(req.code)); if (r) res.model = r['모범 정리']; }   // 저장한 뒤에 모범 정리 보여 주기
   const em = /^essay(\d+)$/.exec(field);
@@ -400,7 +414,7 @@ function writeNote(id, name, unit, field, text) {
     const now = new Date();
     for (let r = 1; r < rows.length; r++) {
       if (rows[r][0] === id && rows[r][2] === unit && rows[r][3] === field) {
-        if (LOCKED_FIELDS.includes(field)) return { ok: true, kept: rows[r][4] };   // OX 기록은 처음 것 유지
+        if (LOCKED_FIELDS.includes(field) || /^bq\d+$/.test(field)) return { ok: true, kept: rows[r][4] };   // OX·개념적용 문제 기록은 처음 것 유지
         sh.getRange(r + 1, 5, 1, 2).setValues([[text, now]]);                       // 고쳐 쓰기: 처음 저장 시각은 그대로
         return { ok: true };
       }
@@ -624,4 +638,62 @@ function applySheetTools() {
     sh.setFrozenRows(1);
   });
   ss.toast('필터(머리글 옆 ▼)와 선택 목록을 붙였어요.');
+}
+
+
+/* ============================================================
+   개념적용 문제 — 문제은행(지구과학·통합과학) 문제를 '주제 + 번호'로 가져오기
+   ============================================================ */
+/* '개념적용 문제' 탭 → [{ unit, n(순서), label, url, code, num }] */
+function readBankQs() {
+  const topics = {};
+  readTable(T_BANKLIST).forEach(t => { if (t['표시 이름']) topics[t['표시 이름']] = { url: t['사이트'], code: t['주제코드'] }; });
+  const out = [], seen = {};
+  readTable(T_BANKQ).forEach((r, i) => {
+    const unit = r['단원코드'], label = r['주제'], num = String(r['번호'] || '').replace(/번$/, '').trim();
+    if (!unit || !label || !num) return;
+    const t = topics[label]; if (!t || !t.code) return;   // 목록에 없는 주제는 건너뛰어요
+    seen[unit] = (seen[unit] || 0) + 1;
+    out.push({ unit, n: String(r['순서'] || seen[unit]), label, url: t.url, code: t.code, num });
+  });
+  return out.sort((a, b) => a.unit.localeCompare(b.unit) || Number(a.n) - Number(b.n));
+}
+
+/* 학생이 처음 푼 결과만 기록 (맞힘 1 / 틀림 0) — 다시 풀어도 처음 기록은 그대로예요 */
+function bankAnswer(u, req) {
+  const unit = String(req.unit || '').slice(0, 100), n = String(req.n || '').replace(/\D/g, '').slice(0, 3);
+  if (!unit || !n) return { ok: false, error: '저장할 위치가 없어요.' };
+  if (req.code && !isOpenFor(String(req.code), u, readOpen())) return { ok: false, error: '아직 열리지 않은 단원이에요.' };
+  const w = writeNote(u.id, u.name, unit, 'bq' + n, req.ok ? '1' : '0');
+  return { ok: true, recorded: !w.kept, kept: w.kept };
+}
+
+/* 시트 메뉴: 두 문제은행의 주제 목록을 불러와 '문제은행 주제' 탭을 채우고, '개념적용 문제' 탭 주제 칸에 드롭다운을 붙여요 */
+function refreshBankTopics() {
+  const ss = SpreadsheetApp.getActive();
+  const rows = [];
+  BANK_SITES.forEach(b => {
+    const res = UrlFetchApp.fetch(b.url + 'data/catalog.json', { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error(b.name + ' 주제 목록을 불러오지 못했어요. (' + res.getResponseCode() + ')');
+    JSON.parse(res.getContentText()).subjects.forEach(sj => sj.units.forEach(un => un.topics.forEach(t => {
+      if (t.n && t.n.mc) rows.push([sj.name + ' · ' + t.name, sj.name, un.name, t.n.mc, b.url, t.code]);
+    })));
+  });
+  let sh = ss.getSheetByName(T_BANKLIST);
+  if (sh) sh.clear(); else sh = ss.insertSheet(T_BANKLIST);
+  const head = ['표시 이름', '과목', '대단원', '문항 수', '사이트', '주제코드'];
+  sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#e8f5f3');
+  sh.getRange(2, 1, rows.length, head.length).setNumberFormat('@').setValues(rows);
+  sh.setFrozenRows(1); sh.setColumnWidth(1, 300); sh.setColumnWidth(3, 220);
+  let q = ss.getSheetByName(T_BANKQ);
+  if (!q) {
+    q = ss.insertSheet(T_BANKQ);
+    q.getRange(1, 1, 1, 4).setValues([['단원코드', '순서', '주제', '번호']]).setFontWeight('bold').setBackground('#e8f5f3');
+    q.getRange('A:D').setNumberFormat('@');
+    q.setFrozenRows(1); q.setColumnWidth(3, 300);
+  }
+  const rule = SpreadsheetApp.newDataValidation().requireValueInRange(sh.getRange(2, 1, rows.length, 1), true).setAllowInvalid(false).build();
+  q.getRange(2, 3, Math.max(q.getMaxRows() - 1, 1), 1).setDataValidation(rule);
+  clearContentCache();
+  ss.toast(`주제 ${rows.length}개를 불러왔어요. '개념적용 문제' 탭의 주제 칸에서 골라 쓰세요.`);
 }
