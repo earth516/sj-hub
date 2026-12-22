@@ -28,7 +28,7 @@ const SITE = {
 const LINKS = {
   hub: 'https://earth516.github.io/earthscience/',   // 위쪽 'EarthScience 홈' 버튼이 가는 곳
   lab: 'https://earth516.github.io/lab-reports/',
-  earthBank: 'https://earth516.github.io/Earthscience_test/',
+  earthBank: 'https://earth516.github.io/Earth_Test/',
   intBank: 'https://earth516.github.io/Integrated_test/',
   notes: 'https://youtube.com/playlist?list=PLctm3ytw_zEv1cqw8Faruop34tb-dSJ7h',
   earthPast: 'https://www.youtube.com/playlist?list=PLO73Sk0gcfGY',
