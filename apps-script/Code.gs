@@ -24,6 +24,10 @@
    ============================================================ */
 
 const SHEET_STUDENTS = '학생명단';
+/* 로그인은 SJ's EarthScience 허브의 '중앙 학생명단'으로 확인해요. (학번 | 이름 | 비밀번호 | 역할 | 과목 | 반)
+   비밀번호 칸이 비어 있으면 학번이 비밀번호예요. 이 시트의 '학생명단' 탭은 이제 쓰지 않아요. */
+const ROSTER_ID = '1B4LlEc73H9Aw9Cdwye7nJxtIswSnk-KNDxM7GzSSMP0';
+function rosterSheet_() { return SpreadsheetApp.openById(ROSTER_ID).getSheetByName(SHEET_STUDENTS); }
 const SHEET_PROGRESS = '진도';
 const SHEET_NOTES = '기록';
 const SHEET_SUMMARY = '대시보드';
@@ -319,9 +323,9 @@ function withTeacher(req, fn) {
 }
 
 function readStudents() {
-  const rows = SpreadsheetApp.getActive().getSheetByName(SHEET_STUDENTS).getDataRange().getDisplayValues();
+  const rows = rosterSheet_().getDataRange().getDisplayValues();
   return rows.slice(1).filter(r => String(r[0]).trim()).map((r, i) => ({
-    row: i + 2, id: String(r[0]).trim(), name: String(r[1]).trim(), pw: String(r[2]).trim(), role: String(r[3] || '').trim(),
+    row: i + 2, id: String(r[0]).trim(), name: String(r[1]).trim(), pw: String(r[2]).trim() || String(r[0]).trim(), role: String(r[3] || '').trim(),
     subj: String(r[4] || '').trim(), cls: String(r[5] || '').trim(),   // 반 칸이 있으면 학번 대신 그 이름으로 반을 인식해요 (예: 방과후A)
   }));
 }
@@ -435,9 +439,10 @@ function feedback(req) {
 function changePw(u, req) {
   const oldPw = String(req.oldPw || '').trim(), newPw = String(req.newPw || '').trim();
   if (newPw.length < 4) return { ok: false, error: '새 비밀번호는 4자 이상이어야 해요.' };
+  if (newPw === u.id) return { ok: false, error: '학번과 다른 비밀번호를 정해 주세요.' };
   const st = findStudent(u.id);
   if (!st || st.pw !== oldPw) return { ok: false, error: '지금 비밀번호가 맞지 않아요.' };
-  SpreadsheetApp.getActive().getSheetByName(SHEET_STUDENTS).getRange(st.row, 3).setNumberFormat('@').setValue(newPw);
+  rosterSheet_().getRange(st.row, 3).setNumberFormat('@').setValue(newPw);
   return { ok: true };
 }
 

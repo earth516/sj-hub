@@ -36,6 +36,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 /* 머리글 */
 header{position:sticky;top:0;z-index:20;background:var(--head);border-bottom:1px solid var(--line)}
 .bar{max-width:1080px;margin:0 auto;padding:0 16px;height:52px;display:flex;align-items:center;gap:6px}
+.tohub{display:inline-flex;align-items:center;gap:6px;margin-right:8px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;color:inherit;white-space:nowrap}
+.tohub:hover{background:var(--raise)}
+@media (max-width:560px){.tohub .t{display:none}.tohub{padding:6px 9px}}
 .brand{display:flex;align-items:center;gap:9px;text-decoration:none}
 .brand img{width:26px;height:26px;object-fit:contain}
 .brand b{font-size:16px;font-weight:800;letter-spacing:.01em;white-space:nowrap}
@@ -85,7 +88,7 @@ h2{font-size:16px;margin:28px 0 10px;font-weight:700}
 .fbw:empty{display:none}.fbw{margin:8px 0 2px}
 .fbtop{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}.fbitem>b{display:block;margin-bottom:4px}
 .applyqs{display:flex;flex-direction:column;gap:18px}
-.hub3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:6px 0 20px}
+.hub3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:6px 0 20px}
 .hub{display:flex;flex-direction:column;gap:6px;padding:20px 18px;background:var(--surface);border:1px solid var(--line);border-radius:16px;text-decoration:none;color:inherit;transition:transform .18s,border-color .18s,box-shadow .18s}
 .hub:hover{transform:translateY(-2px);border-color:var(--c,var(--sea));box-shadow:0 6px 18px color-mix(in srgb,var(--c,var(--sea)) 18%,transparent)}
 .hub svg{width:30px;height:30px;color:var(--c,var(--sea));margin-bottom:4px}
@@ -562,6 +565,7 @@ body.sky-on{overflow-x:clip}
       <b class="site-title">SJ SCIENCE</b>
     </a>
     <div class="spacer"></div>
+    <a class="tohub" id="tohub" href="https://earth516.github.io/earthscience/" title="SJ's EarthScience 홈으로"><span aria-hidden="true">🌏</span><span class="t">EarthScience 홈</span></a>
     <div class="userbox" id="userbox"></div>
   </div>
 </header>
@@ -617,6 +621,7 @@ body.sky-on{overflow-x:clip}
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
+<script>if (typeof LINKS !== 'undefined' && LINKS.hub) document.getElementById('tohub').href = LINKS.hub;</script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -925,7 +930,7 @@ function viewGate() {
   return `<div class="gate">
     <div class="gate-ic">${ic('atom')}</div>
     <h1>${esc(SITE.title)}</h1>
-    <p class="lead">학번과 비밀번호로 로그인하면 내 과목의 개념정리, 개념적용, 가상실험실, 문제은행을 볼 수 있어요.</p>
+    <p class="lead">학번과 비밀번호로 로그인하면 내 과목의 개념정리와 개념적용을 볼 수 있어요.</p>
     ${DEMO ? `<div class="banner"><b>체험 모드</b> · 학생은 <b>10101</b> / <b>1234</b>, 선생님은 <b>teacher</b> / <b>1234</b>로 로그인해 볼 수 있어요.</div>` : ''}
     <button class="btn primary" onclick="openLogin()">로그인</button>
   </div>`;
@@ -937,8 +942,6 @@ function viewHome() {
     <div class="hub3">
       <a class="hub" href="#/study" style="--c:var(--sea)">${ic('book')}<h3>개념정리</h3><p>읽고 · 빈칸 · 서술형 · OX로 점검해요</p></a>
       <a class="hub" href="#/apply" style="--c:#b48be0">${ic('help')}<h3>개념적용</h3><p>선생님이 낸 생각해볼 문제</p></a>
-      <a class="hub" href="${esc(LINKS.lab)}" target="_blank" rel="noopener" style="--c:#e0a458">${ic('flask')}<h3>가상실험실</h3><p>디지털 실험실 · 활동 보고서</p></a>
-      <a class="hub" href="#/quiz" style="--c:#6bbf8e">${ic('target')}<h3>문제은행</h3><p>문제은행에서 문제 풀기</p></a>
     </div>
     <div id="fbbanner"></div>
     ${viewTodo()}
@@ -2178,7 +2181,6 @@ function route() {
     if (curUnit && curUnit.apply) { document.querySelectorAll('.applyqs textarea').forEach(updateHints); loadNotes(curUnit.s, curUnit.u); }
     return;
   }
-  if (sid === 'quiz') { $('app').innerHTML = viewQuiz(); return; }
   if (sid === 'dash') { $('app').innerHTML = viewDash(); return; }
   if (isLesson) {
     $('app').innerHTML = viewLesson(s, u, LESSONS[u.lesson]);

@@ -26,6 +26,7 @@ const SITE = {
 
 /* ③ 자주 쓰는 링크 (단원 활동에서 이름으로 불러 씁니다) */
 const LINKS = {
+  hub: 'https://earth516.github.io/earthscience/',   // 위쪽 'EarthScience 홈' 버튼이 가는 곳
   lab: 'https://earth516.github.io/lab-reports/',
   earthBank: 'https://earth516.github.io/Earthscience_test/',
   intBank: 'https://earth516.github.io/Integrated_test/',
