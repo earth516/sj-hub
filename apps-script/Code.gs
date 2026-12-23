@@ -5,8 +5,8 @@
    이 파일 내용을 통째로 붙여 넣은 뒤 README.md 순서대로 배포하세요.
 
    필요한 시트 탭 (처음 한 번 setup 을 실행하면 자동으로 만들어져요)
-   - 학생명단 : 학번 | 이름 | 비밀번호 | 역할 | 과목   (역할 칸에 '교사'라고 쓰면 대시보드를 볼 수 있어요.
-                 과목 칸은 비워 두면 모든 과목이 보이고, '통합과학'(통합과학1·2 모두), '통합과학1', '지구과학,통합과학2'처럼 쓰면 그 과목만 보여요)
+   ※ 로그인·학생명단은 SJ's EarthScience 허브(지구야놀자)가 맡아요. 이 시트에는 학생명단이 필요 없어요.
+     허브 명단의 과목 칸: '지구과학' → 지구과학+통합과학, 비어 있음 → 통합과학, 역할 '교사' → 전체
    - 진도공개 : 단원코드 | 제목 | 과목 | 주차 | (반마다 칸)   ← 칸에 체크하면 그 반에 단원이 열려요.
                  시트 메뉴 [SJ 대시보드] → [진도 공개 표 만들기·새로고침]으로 만들어요.
    - 진도     : 학번 | 이름 | 활동 | 완료 시각
@@ -26,11 +26,9 @@
    ※ OX 정답과 모범 정리는 사이트 코드에 들어가지 않고, 서버에서만 확인해요.
    ============================================================ */
 
-const SHEET_STUDENTS = '학생명단';
-/* 로그인은 SJ's EarthScience 허브의 '중앙 학생명단'으로 확인해요. (학번 | 이름 | 비밀번호 | 역할 | 과목 | 반)
-   비밀번호 칸이 비어 있으면 학번이 비밀번호예요. 이 시트의 '학생명단' 탭은 이제 쓰지 않아요. */
-const ROSTER_ID = '1B4LlEc73H9Aw9Cdwye7nJxtIswSnk-KNDxM7GzSSMP0';
-function rosterSheet_() { return SpreadsheetApp.openById(ROSTER_ID).getSheetByName(SHEET_STUDENTS); }
+/* 로그인은 SJ's EarthScience 허브가 맡아요. 허브 출입증을 허브 서버에 확인하고 공부하기 출입증을 줘요. */
+const HUB_API = 'https://script.google.com/macros/s/AKfycbzCrCbuo4H1CHfCxgkQcD2WdlTvdyIz7TbX-ypP_0MtV5urRvPQGSj_ELE78_K-MDYL/exec';
+const ROSTER_KEY = 'hubRoster';   // 허브 명단을 잠깐 보관해 두는 곳 (대시보드·진도 공개 표의 반 목록에 써요)
 const SHEET_PROGRESS = '진도';
 const SHEET_NOTES = '기록';
 const SHEET_SUMMARY = '대시보드';
@@ -55,20 +53,6 @@ const SHEET_OPEN = '진도공개';
 /* ---------- 처음 한 번 실행: 시트 탭 만들기 ---------- */
 function setup() {
   const ss = SpreadsheetApp.getActive();
-  let sh = ss.getSheetByName(SHEET_STUDENTS);
-  if (!sh) {
-    sh = ss.insertSheet(SHEET_STUDENTS);
-    sh.appendRow(['학번', '이름', '비밀번호', '역할', '과목', '반']);
-    sh.appendRow(['teacher', '이상준', '바꿔주세요', TEACHER]);
-    sh.appendRow(['10101', '홍길동', '1234', '']);
-    sh.getRange('A:A').setNumberFormat('@');   // 학번을 글자로 (앞자리 0 유지)
-    sh.getRange('C:C').setNumberFormat('@');
-    sh.setFrozenRows(1);
-  } else if (sh.getRange(1, 4).getValue() === '') {
-    sh.getRange(1, 4).setValue('역할');          // 기존 명단에는 '역할' 칸만 추가
-  }
-  if (sh.getRange(1, 5).getValue() === '') sh.getRange(1, 5).setValue('과목');   // 기존 명단에는 '과목' 칸 추가
-  if (sh.getRange(1, 6).getValue() === '') sh.getRange(1, 6).setValue('반');     // 기존 명단에는 '반' 칸 추가 (비워 두면 학번에서 자동)
   if (!ss.getSheetByName(SHEET_PROGRESS)) {
     const p = ss.insertSheet(SHEET_PROGRESS);
     p.appendRow(['학번', '이름', '활동', '완료 시각']);
@@ -270,6 +254,7 @@ function doPost(e) {
   try {
     switch (req.action) {
       case 'login':    return out(login(req));
+      case 'hubLogin': return out(hubLogin(req));
       case 'content':  return out(contentFor(userOf(req.token)));
       case 'gradeOx':  return out(withUser(req, u => gradeOx(u, req)));
       case 'gradeBlank': return out(withUser(req, u => gradeBlank(u, req)));
@@ -285,8 +270,7 @@ function doPost(e) {
       }));
       case 'myNotes':  return out(withUser(req, u => ({ ok: true, notes: getAllNotes(u.id) })));
       case 'saveNote': return out(withUser(req, u => saveNote(u, req)));
-      case 'changePw': return out(withUser(req, u => changePw(u, req)));
-      case 'dash':     return out(withTeacher(req, () => dash()));
+      case 'dash':     return out(withTeacher(req, u => { refreshRoster_(u); return dash(); }));
       case 'openGet':  return out(withTeacher(req, () => openGet()));
       case 'openSet':  return out(withTeacher(req, () => openSet(req)));
       case 'openWeek': return out(withTeacher(req, () => openWeek(req)));
@@ -304,26 +288,31 @@ function out(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/* ---------- 로그인 ---------- */
-function login(req) {
-  const id = String(req.id || '').trim(), pw = String(req.pw || '').trim();
-  if (!id || !pw) return { ok: false, error: '학번과 비밀번호를 모두 입력해 주세요.' };
+/* ---------- 로그인 (허브 로그인만 받아요) ---------- */
+function login() { return { ok: false, error: '지구야놀자(허브)에서 로그인한 뒤 [공부하기]를 눌러 주세요.' }; }
 
-  const cache = CacheService.getScriptCache();
-  const fails = Number(cache.get('fail_' + id) || 0);
-  if (fails >= MAX_FAILS) return { ok: false, error: `비밀번호를 여러 번 틀렸어요. ${LOCK_MINUTES}분 뒤에 다시 해 주세요.` };
-
-  const st = findStudent(id);
-  if (!st || st.pw !== pw) {
-    cache.put('fail_' + id, String(fails + 1), LOCK_MINUTES * 60);
-    return { ok: false, error: '학번 또는 비밀번호가 맞지 않아요.' };
-  }
-  cache.remove('fail_' + id);
-
-  // 출입증(토큰) 발급 — 사이트는 비밀번호 대신 이 값을 들고 다녀요
+function hubCall_(body) {
+  const res = UrlFetchApp.fetch(HUB_API, { method: 'post', contentType: 'text/plain', payload: JSON.stringify(body), muteHttpExceptions: true, followRedirects: true });
+  return JSON.parse(res.getContentText());
+}
+/* 허브 과목 칸 → 공부하기 과목: '지구과학'이 있으면 지구과학+통합과학, 비어 있으면 통합과학, 교사는 전체 */
+function subjFromHub_(role, subj) {
+  if (role === TEACHER) return '';
+  const s = String(subj || '');
+  return /지구/.test(s) ? '지구과학,통합과학' : '통합과학';
+}
+function hubLogin(req) {
+  const t = String(req.hubToken || '');
+  if (!/^[0-9a-f]{32}$/.test(t)) return { ok: false, error: '허브 로그인 정보가 없어요.' };
+  let r;
+  try { r = hubCall_({ action: 'whoami', token: t }); } catch (e) { return { ok: false, error: '허브 서버에 연결하지 못했어요.' }; }
+  if (!r || !r.ok || !r.id) return { ok: false, error: (r && r.error) || '허브 로그인이 만료됐어요.' };
+  const role = r.role === TEACHER ? TEACHER : '';
+  const st = { id: String(r.id), name: r.name, role, subj: subjFromHub_(role, r.subj), cls: r.cls || classOf(String(r.id)) };
+  rememberStudent_(st);
   const token = Utilities.getUuid();
-  cache.put('tok_' + token, JSON.stringify({ id: st.id, name: st.name, role: st.role, subj: st.subj, cls: st.cls || classOf(st.id) }), TOKEN_HOURS * 3600);
-  return { ok: true, token, id: st.id, name: st.name, role: st.role, subj: st.subj, cls: st.cls || classOf(st.id), done: getDone(st.id) };
+  CacheService.getScriptCache().put('tok_' + token, JSON.stringify({ ...st, hub: t }), TOKEN_HOURS * 3600);
+  return { ok: true, token, id: st.id, name: st.name, role: st.role, subj: st.subj, cls: st.cls, done: getDone(st.id) };
 }
 
 /* 출입증 확인 후 작업 실행 */
@@ -336,12 +325,29 @@ function withTeacher(req, fn) {
   return withUser(req, u => u.role === TEACHER ? fn(u) : { ok: false, error: '선생님만 볼 수 있어요.' });
 }
 
+/* 허브 명단 보관본 — 학생이 들어올 때마다 그 학생을, 선생님이 대시보드를 열 때마다 전체를 새로 받아 둬요 */
 function readStudents() {
-  const rows = rosterSheet_().getDataRange().getDisplayValues();
-  return rows.slice(1).filter(r => String(r[0]).trim()).map((r, i) => ({
-    row: i + 2, id: String(r[0]).trim(), name: String(r[1]).trim(), pw: String(r[2]).trim() || String(r[0]).trim(), role: String(r[3] || '').trim(),
-    subj: String(r[4] || '').trim(), cls: String(r[5] || '').trim(),   // 반 칸이 있으면 학번 대신 그 이름으로 반을 인식해요 (예: 방과후A)
-  }));
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(ROSTER_KEY) || '[]'); } catch (e) { return []; }
+}
+function saveRoster_(list) { PropertiesService.getScriptProperties().setProperty(ROSTER_KEY, JSON.stringify(list.map(s => ({ id: s.id, name: s.name, role: s.role || '', subj: s.subj || '', cls: s.cls || '' })))); }
+function rememberStudent_(st) {
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(3000)) return;
+  try {
+    const list = readStudents(), i = list.findIndex(x => x.id === st.id);
+    if (i >= 0 && list[i].name === st.name && list[i].subj === st.subj && list[i].cls === st.cls) return;
+    if (i >= 0) list[i] = st; else list.push(st);
+    saveRoster_(list);
+  } catch (e) {} finally { lock.releaseLock(); }
+}
+function refreshRoster_(u) {   // 선생님 허브 출입증으로 허브 전체 명단 받기
+  if (!u || !u.hub) return;
+  try {
+    const r = hubCall_({ action: 'roster', token: u.hub });
+    if (r && r.ok && Array.isArray(r.students)) saveRoster_(r.students.map(s => {
+      const role = s.role === TEACHER ? TEACHER : '';
+      return { id: String(s.id), name: s.name, role, subj: subjFromHub_(role, s.subj), cls: s.cls || classOf(String(s.id)) };
+    }));
+  } catch (e) {}
 }
 function findStudent(id) { return readStudents().find(s => s.id === id) || null; }
 
@@ -448,18 +454,6 @@ function feedback(req) {
   writeNote(st.id, st.name, unit, 'fbComment' + suf, comment);
   return { ok: true };
 }
-
-/* ---------- 비밀번호 바꾸기 ---------- */
-function changePw(u, req) {
-  const oldPw = String(req.oldPw || '').trim(), newPw = String(req.newPw || '').trim();
-  if (newPw.length < 4) return { ok: false, error: '새 비밀번호는 4자 이상이어야 해요.' };
-  if (newPw === u.id) return { ok: false, error: '학번과 다른 비밀번호를 정해 주세요.' };
-  const st = findStudent(u.id);
-  if (!st || st.pw !== oldPw) return { ok: false, error: '지금 비밀번호가 맞지 않아요.' };
-  rosterSheet_().getRange(st.row, 3).setNumberFormat('@').setValue(newPw);
-  return { ok: true };
-}
-
 
 /* ============================================================
    반별 진도 공개 + 과목별 학생 구분

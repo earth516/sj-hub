@@ -698,6 +698,25 @@ window.toggleTheme = () => {
 let session = lsGet(LS_SESSION);   // { token, id, name }  ※ 비밀번호는 저장하지 않아요
 let done = new Set();              // 완료한 활동 이름들
 
+/* ---------- 허브(SJ's EarthScience) 로그인 연동 ----------
+   허브에 로그인돼 있으면 여기서 따로 로그인하지 않아도 자동으로 들어가요.
+   허브의 출입증(토큰)을 공부하기 서버에 보내면, 서버가 허브에 확인한 뒤 공부하기 출입증을 새로 줘요. */
+const hubUser = () => { const u = lsGet('sj_hub_user'); return u && u.id && u.token ? u : null; };
+let hubChecking = false;
+async function hubAutoLogin() {
+  const hu = hubUser(); if (!hu || DEMO) return false;
+  try {
+    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'hubLogin', hubToken: hu.token }) });
+    const r = await res.json();
+    if (!r.ok) return false;
+    session = { token: r.token, id: r.id, name: r.name, role: r.role || '', subj: r.subj || '', viaHub: true };
+    lsSet(LS_SESSION, session); lsSet('sjhub.lastId', r.id);
+    done = new Set(r.done || []);
+    return true;
+  } catch (e) { return false; }
+}
+
 /* ---------- 서버와 통신 ---------- */
 async function api(action, data = {}) {
   if (DEMO) return demoApi(action, data);
@@ -707,7 +726,10 @@ async function api(action, data = {}) {
     body: JSON.stringify({ action, token: session && session.token, ...data }),
   });
   const r = await res.json();
-  if (r.error === 'EXPIRED') { endSession('로그인 시간이 지났어요. 다시 로그인해 주세요.'); throw new Error('EXPIRED'); }
+  if (r.error === 'EXPIRED') {
+    if (!data._hubRetry && hubUser() && await hubAutoLogin()) return api(action, { ...data, _hubRetry: 1 });   // 허브 로그인으로 조용히 다시 들어가기
+    endSession('로그인 시간이 지났어요. 다시 로그인해 주세요.'); throw new Error('EXPIRED');
+  }
   return r;
 }
 
@@ -802,7 +824,10 @@ function demoDash(db) {
 }
 
 /* ---------- 로그인 / 로그아웃 ---------- */
+const HUB_HOME = 'https://earth516.github.io/earthscience/';   // 로그인은 허브(지구야놀자)에서 해요
+window.goHub = () => { location.href = HUB_HOME; };
 function openModal(id) {
+  if (id === 'login-modal' && !DEMO) { goHub(); return; }   // 체험 모드가 아니면 학번·비밀번호 창 대신 허브로
   $(id).classList.add('show');
   $(id).querySelectorAll('input').forEach(i => i.value = '');
   $(id).querySelector('.err').textContent = '';
@@ -858,7 +883,7 @@ function endSession(msg, explicit) {
   if (explicit) lsSet('sjhub.drafts', null);   // 직접 로그아웃하면 이 기기에 남은 임시 글도 지워요
   renderUser(); route();
   if (!DEMO) { lsSet('sjhub.content', null); loadContent().then(() => { if (!document.querySelector('.lesson')) route(); }); }
-  if (msg) { toast(msg); openModal('login-modal'); }
+  if (msg) { toast(DEMO ? msg : '로그인 시간이 지났어요. 허브에서 다시 들어와 주세요.'); if (DEMO) openModal('login-modal'); }
 }
 window.logout = async () => { try { await api('logout'); } catch {} endSession(null, true); toast('로그아웃했어요.'); };
 window.openLogin = () => openModal('login-modal');
@@ -972,13 +997,13 @@ function mySubjects() {
 /* 로그인 전 첫 화면 */
 let gateShown = false;
 function viewGate() {
-  if (!gateShown) { gateShown = true; setTimeout(() => openModal('login-modal'), 60); }
+  if (DEMO && !gateShown && !hubChecking) { gateShown = true; setTimeout(() => openModal('login-modal'), 60); }
   return `<div class="gate">
     <div class="gate-ic">${ic('atom')}</div>
     <h1>${esc(SITE.title)}</h1>
-    <p class="lead">학번과 비밀번호로 로그인하면 내 과목의 개념정리와 개념적용을 볼 수 있어요.</p>
+    <p class="lead">${hubChecking ? '허브 로그인으로 들어가는 중이에요…' : DEMO ? '학번과 비밀번호로 로그인하면 내 과목의 개념정리와 개념적용을 볼 수 있어요.' : '지구야놀자(SJ\'s EarthScience)에 로그인한 뒤 [공부하기]를 누르면 바로 들어와요.'}</p>
     ${DEMO ? `<div class="banner"><b>체험 모드</b> · 학생은 <b>10101</b> / <b>1234</b>, 선생님은 <b>teacher</b> / <b>1234</b>로 로그인해 볼 수 있어요.</div>` : ''}
-    <button class="btn primary" onclick="openLogin()">로그인</button>
+    ${hubChecking ? '' : DEMO ? `<button class="btn primary" onclick="openLogin()">로그인</button>` : `<button class="btn primary" onclick="goHub()">🌏 지구야놀자에서 로그인하기</button>`}
   </div>`;
 }
 
@@ -1766,7 +1791,7 @@ function viewPortfolio() {
     <h1>${esc(session.name)}의 학습 포트폴리오</h1>
     <p class="lead">단원마다 내가 정리한 개념과 OX 점수가 모여요. 수행평가 때 선생님도 같은 기록을 봐요.</p>
     <div id="pf">불러오는 중…</div>
-    <p style="margin-top:26px"><button class="btn ghost" onclick="openPw()">${ic('key')} 비밀번호 바꾸기</button></p>`;
+    ${DEMO ? `<p style="margin-top:26px"><button class="btn ghost" onclick="openPw()">${ic('key')} 비밀번호 바꾸기</button></p>` : ''}`;
 }
 /* 포트폴리오·대시보드 공용: 빈칸 점수와 서술형 답 */
 const bqPf = (L, get) => { const bs = (L && L.bankqs) || [], t = bs.filter(b => get('bq' + b.n)); return t.length ? `<div class="pf-bl">${ic('target')} 개념적용 객관식 <b>${t.filter(b => get('bq' + b.n) === '1').length}/${t.length}</b> <span class="muted">맞힘 (처음 풀이)</span></div>` : ''; };
@@ -1948,7 +1973,7 @@ function viewDash() {
         ${typeof SHEET_URL !== 'undefined' && SHEET_URL ? `<a class="btn" href="${esc(SHEET_URL)}" target="_blank" rel="noopener">${ic('sheet')} 구글 시트 ${ic('ext')}</a>` : ''}
         ${DEMO ? '' : `<button class="btn" onclick="toggleOpenPanel()">${ic('lock')} 진도 공개</button>`}
         <button class="btn" onclick="dashData=null;route()">${ic('refresh')} 새로고침</button>
-        <button class="btn ghost" onclick="openPw()">${ic('key')} 비밀번호</button>
+        ${DEMO ? `<button class="btn ghost" onclick="openPw()">${ic('key')} 비밀번호</button>` : ''}
       </div>
     </div>
     <div id="open-panel">${dashState.openPanel && openData ? openPanelHtml() : ''}</div>
@@ -2365,12 +2390,18 @@ function toast(msg) {
 }
 
 /* ---------- 시작 ---------- */
-renderUser();
-loadDrafts();
-loadContent().then(route);
-if (session) {   // 저장된 출입증으로 기록 불러오기
-  api('progress').then(r => { if (r.ok) { done = new Set(r.done || []); if (curUnit) refreshDone(); else route(); } }).catch(() => { });
-}
+(async () => {
+  const hu = hubUser();
+  if (session && hu && session.id !== hu.id) { session = null; lsSet(LS_SESSION, null); }   // 허브에 다른 사람이 로그인했으면 그 사람으로
+  if (session && session.viaHub && !hu) { session = null; lsSet(LS_SESSION, null); }      // 허브에서 로그아웃했으면 여기도 로그아웃
+  if (!session && hu && !DEMO) { hubChecking = true; renderUser(); route(); await hubAutoLogin(); hubChecking = false; }
+  renderUser();
+  loadDrafts();
+  loadContent().then(route);
+  if (session) {   // 저장된 출입증으로 기록 불러오기
+    api('progress').then(r => { if (r.ok) { done = new Set(r.done || []); if (curUnit) refreshDone(); else route(); } }).catch(() => { });
+  }
+})();
 
 </script>
 </body>
