@@ -594,22 +594,89 @@ body.sky-on{overflow-x:clip}
 .bkq-res .r{font-weight:800;font-size:15px} .bkq-res .r.ok{color:var(--ok)} .bkq-res .r.no{color:var(--coral)}
 .bkq-res .m{font-size:13px;color:var(--faint)}
 .bkq-load{color:var(--faint);font-size:14px;padding:6px 2px}
+
+/* ============================================================
+   SJ's EarthScience 허브와 같은 느낌 (따뜻한 종이색 + 하늘 사진 + 둥근 카드)
+   ============================================================ */
+:root,:root[data-theme="light"]{
+  color-scheme:light;
+  --paper:#f8efe4; --surface:#fffbf5; --raise:#fbf2e6; --sunk:#f4e9db;
+  --ink:#1c2326; --body:#5d666b; --faint:#8b7f70;
+  --line:#e8dccb; --line-soft:#f0e6d8;
+  --sea:#0f766e; --sea-soft:rgba(15,118,110,.09);
+  --coral:#c2410c; --ok:#15803d; --warn:#b45309;
+  --head:transparent; --glass:rgba(248,239,228,.95); --strong:#000; --on-sea:#fff;
+  --hcard:rgba(255,251,245,.86); --hline:rgba(214,180,140,.45); --hshadow:0 6px 20px -12px rgba(150,80,30,.35);
+}
+html,body,body.sky-on,html:has(body.sky-on){background:var(--paper)!important}
+body{font-family:'Pretendard Variable',Pretendard,system-ui,-apple-system,'Malgun Gothic',sans-serif}
+#sky{display:none!important}
+
+/* 위쪽 하늘 사진 띠 */
+#skytop{position:relative;overflow:hidden;color:#fff;background:#1a2340 url(https://earth516.github.io/earthscience/images/sky.webp) center 88%/cover no-repeat;z-index:20}
+@media (max-width:700px){#skytop{background-image:url(https://earth516.github.io/earthscience/images/sky-sm.webp)}}
+#skytop::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(6,10,30,.5) 0%,rgba(6,10,30,.15) 55%,rgba(6,10,30,0) 75%),linear-gradient(180deg,rgba(6,10,30,.45) 0%,rgba(6,10,30,0) 60%)}
+#skytop.tall::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:64px;background:linear-gradient(rgba(248,239,228,0),var(--paper));pointer-events:none}
+#skytop>*{position:relative}
+#skytop header,body.sky-on #skytop header{position:relative;background:transparent!important;border-bottom:1px solid rgba(255,255,255,.12);backdrop-filter:none;-webkit-backdrop-filter:none}
+#skytop .brand{color:#fff;display:flex;align-items:baseline;gap:10px}
+#skytop .site-title{font-size:18px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+#skytop .site-title b{color:#ffcf99;font-weight:800}
+#skytop .brand-sub{font-size:13px;font-weight:600;color:rgba(255,255,255,.75);white-space:nowrap}
+#skytop .userbox{color:rgba(255,255,255,.85)}
+#skytop .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#fff}
+#skytop .btn:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4)}
+#skytop .btn.ghost{background:transparent;border-color:transparent}
+#skytop .btn.primary{background:#ffcf99;color:#1c2326;border-color:transparent}
+#skytop .tohub{border-color:rgba(255,255,255,.28);color:#fff}
+#skytop .tohub:hover{background:rgba(255,255,255,.14)}
+.skyhero:empty{display:none}
+.skyhero{max-width:1080px;margin:0 auto;padding:40px 18px 52px}
+.skyhero h1{margin:0;color:#fff;font-size:clamp(24px,3vw,30px);font-weight:800;letter-spacing:-.03em;text-shadow:0 2px 18px rgba(10,14,40,.5)}
+.skyhero .quote{margin:12px 0 0;font-size:15px;color:rgba(255,255,255,.88);text-shadow:0 1px 8px rgba(6,10,30,.8)}
+@media (max-width:560px){#skytop .brand-sub{display:none}#skytop .site-title{font-size:16px}.skyhero{padding:28px 16px 40px}}
+body.lesson-mode main{height:calc(100vh - 53px);height:calc(100dvh - 53px)}
+
+/* 카드 — 허브 카드와 같은 모양 */
+.hub3{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin:4px 0 22px}
+.hub{position:relative;flex-direction:row;align-items:center;gap:14px;padding:14px 44px 14px 14px;min-height:84px;
+  background:var(--hcard);border:1px solid var(--hline);border-radius:18px;box-shadow:var(--hshadow);backdrop-filter:blur(6px)}
+.hub:hover{transform:translateY(-2px);box-shadow:0 8px 22px -10px rgba(120,70,20,.35);border-color:color-mix(in srgb,var(--c) 45%,#eee3d3)}
+.hub .hic{flex:none;width:58px;height:58px;display:grid;place-items:center;font-size:30px;line-height:1;transition:transform .2s}
+.hub .hic img{width:58px;height:58px;object-fit:contain}
+.hub:hover .hic{transform:scale(1.07) rotate(-3deg)}
+.hub .htx{display:flex;flex-direction:column;min-width:0}
+.hub h3{margin:0;font-size:16.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.hub p{margin:3px 0 0;font-size:12.5px;color:var(--faint)}
+.hub .arr{position:absolute;right:18px;top:50%;transform:translateY(-50%);color:#b9ab98;transition:transform .15s,color .15s}
+.hub:hover .arr{transform:translate(3px,-50%);color:var(--c)}
+.subj,.lk,.todo,.urows,.panel,.box,body.sky-on .subj,body.sky-on .lk,body.sky-on .todo,body.sky-on .urows{
+  background:var(--hcard);border-color:var(--hline);box-shadow:var(--hshadow);backdrop-filter:blur(6px)}
+.subj,.urows,.todo{border-radius:18px}
+.lk{border-radius:14px}
+.todo li a{background:var(--sunk)}
+.banner{background:#fff8e6;border-color:#f1d68a}
+footer{border-top:1px solid var(--line);background:transparent}
+.gate{margin-top:6vh}
 </style>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
 
+<div id="skytop">
 <header>
   <div class="bar">
-    <a class="brand" href="#/">
-      <img src="https://earth516.github.io/lab-reports/assets/images/sj-science-logo.png" alt="" onerror="this.remove()">
-      <b class="site-title">SJ SCIENCE</b>
+    <a class="brand" href="#/" title="공부하기 처음으로">
+      <span class="site-title"><b>SJ's</b> EarthScience</span><span class="brand-sub">공부하기</span>
     </a>
     <div class="spacer"></div>
     <a class="tohub" id="tohub" href="https://earth516.github.io/earthscience/" title="SJ's EarthScience 홈으로"><span aria-hidden="true">🌏</span><span class="t">EarthScience 홈</span></a>
     <div class="userbox" id="userbox"></div>
   </div>
 </header>
+<div class="skyhero" id="skyhero"></div>
+</div>
 
 <main id="app"></main>
 
@@ -687,7 +754,7 @@ const stepKey = (s, u, step) => `${s.id}|${u.code}|${step.title}`;   // 기록�
 /* ---------- 로그인 상태 ---------- */
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-let theme = lsGet('sjhub.theme') || 'dark';
+let theme = 'light';   // 허브(SJ's EarthScience)와 같은 밝은 화면만 써요
 document.documentElement.dataset.theme = theme;
 const sc = s => theme === 'light' ? (s.colorLight || s.color) : s.color;   // 과목 색 (밝은 화면용 색이 따로 있으면 그것)
 window.toggleTheme = () => {
@@ -946,7 +1013,7 @@ function renderUser() {
   const dark = theme === 'dark';
   $('userbox').innerHTML =
     `<button class="btn ghost icon-btn" onclick="cycleFz()" title="학습 화면 글자 크기" aria-label="글자 크기 바꾸기">${ic('type')}</button>
-     <button class="btn ghost icon-btn" onclick="toggleTheme()" title="${dark ? '밝은 화면' : '어두운 화면'}" aria-label="화면 밝기 바꾸기">${ic(dark ? 'sun' : 'moon')}</button>` +
+` +
     (session
       ? `<span class="uname">${ic('user')}<span class="nm">${esc(session.name)}</span></span>
          ${session.role === '교사'
@@ -1010,12 +1077,13 @@ function viewGate() {
   </div>`;
 }
 
+const HUB_IMG = 'https://earth516.github.io/earthscience/images/';
 function viewHome() {
   return `
     ${DEMO ? `<div class="banner"><b>체험 모드</b> · 아직 구글 시트와 연결되지 않았어요. 기록은 이 브라우저에만 저장돼요.</div>` : ''}
     <div class="hub3">
-      <a class="hub" href="#/study" style="--c:var(--sea)">${ic('book')}<h3>개념정리</h3><p>읽고 · 빈칸 · 서술형 · OX로 점검해요</p></a>
-      <a class="hub" href="#/apply" style="--c:#b48be0">${ic('help')}<h3>개념적용</h3><p>선생님이 낸 생각해볼 문제</p></a>
+      <a class="hub" href="#/study" style="--c:#0f766e"><span class="hic"><img src="${HUB_IMG}icons/study.webp" alt="" onerror="this.replaceWith('📖')"></span><span class="htx"><h3>개념정리</h3><p>읽고 · 빈칸 · 서술형 · OX로 점검해요</p></span><span class="arr">→</span></a>
+      <a class="hub" href="#/apply" style="--c:#7c3aed"><span class="hic"><img src="${HUB_IMG}icons/microscope.webp" alt="" onerror="this.replaceWith('🔬')"></span><span class="htx"><h3>개념적용</h3><p>선생님이 낸 생각해볼 문제</p></span><span class="arr">→</span></a>
     </div>
     <div id="fbbanner"></div>
     ${viewTodo()}
@@ -2358,7 +2426,15 @@ async function gradeBq(b, sel) {
 /* ============================================================
    주소(#/과목/단원)에 따라 화면 고르기
    ============================================================ */
+function setHero(on) {
+  const el = $('skyhero'); if (!el) return;
+  document.getElementById('skytop').classList.toggle('tall', !!on);
+  el.innerHTML = !on ? '' : session
+    ? `<div class="hero-in"><h1>${esc(session.name)}, 오늘도 한 걸음</h1><p class="quote">개념을 정리하고, 배운 걸 적용해 봐요.</p></div>`
+    : `<div class="hero-in"><h1>공부하기</h1><p class="quote">개념정리 · 개념적용 — SJ's EarthScience</p></div>`;
+}
 function route() {
+  setHero(!location.hash.replace(/^#\/?/, ''));
   const [sid, code] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   const s = sid && subjectById(sid);
   const u = s && code && allUnits(s).find(x => x.code === code);
