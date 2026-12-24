@@ -698,23 +698,21 @@ window.toggleTheme = () => {
 let session = lsGet(LS_SESSION);   // { token, id, name }  ※ 비밀번호는 저장하지 않아요
 let done = new Set();              // 완료한 활동 이름들
 
-/* ---------- 허브(SJ's EarthScience) 로그인 연동 ----------
-   허브에 로그인돼 있으면 여기서 따로 로그인하지 않아도 자동으로 들어가요.
-   허브의 출입증(토큰)을 공부하기 서버에 보내면, 서버가 허브에 확인한 뒤 공부하기 출입증을 새로 줘요. */
+/* ---------- 로그인: 지구야놀자(허브) 로그인을 그대로 써요 ----------
+   허브에서 로그인하면 이 브라우저에 허브 출입증(sj_hub_user)이 생겨요. 공부하기는 그 출입증으로 허브 서버에 바로 요청해요. */
 const hubUser = () => { const u = lsGet('sj_hub_user'); return u && u.id && u.token ? u : null; };
 let hubChecking = false;
 async function hubAutoLogin() {
   const hu = hubUser(); if (!hu || DEMO) return false;
   try {
-    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'hubLogin', hubToken: hu.token }) });
-    const r = await res.json();
-    if (!r.ok) return false;
-    session = { token: r.token, id: r.id, name: r.name, role: r.role || '', subj: r.subj || '', viaHub: true };
+    session = { token: hu.token, id: hu.id, name: hu.name || '', viaHub: true };
+    const r = await api('me', { _noRetry: 1 });
+    if (!r.ok) { session = null; lsSet(LS_SESSION, null); return false; }
+    session = { token: hu.token, id: r.id, name: r.name, role: r.role || '', subj: r.subj || '', viaHub: true };
     lsSet(LS_SESSION, session); lsSet('sjhub.lastId', r.id);
     done = new Set(r.done || []);
     return true;
-  } catch (e) { return false; }
+  } catch (e) { session = null; lsSet(LS_SESSION, null); return false; }
 }
 
 /* ---------- 서버와 통신 ---------- */
@@ -723,11 +721,13 @@ async function api(action, data = {}) {
   const res = await fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // 구글 서버와 통신할 때 필요한 형식
-    body: JSON.stringify({ action, token: session && session.token, ...data }),
+    body: JSON.stringify({ app: 'study', action, token: session && session.token, ...data }),
   });
   const r = await res.json();
   if (r.error === 'EXPIRED') {
-    if (!data._hubRetry && hubUser() && await hubAutoLogin()) return api(action, { ...data, _hubRetry: 1 });   // 허브 로그인으로 조용히 다시 들어가기
+    if (data._noRetry) return r;
+    const hu = hubUser();   // 허브에서 다시 로그인해 출입증이 바뀌었으면 새 출입증으로 한 번 더
+    if (!data._hubRetry && hu && session && hu.token !== session.token && await hubAutoLogin()) return api(action, { ...data, _hubRetry: 1 });
     endSession('로그인 시간이 지났어요. 다시 로그인해 주세요.'); throw new Error('EXPIRED');
   }
   return r;
@@ -885,7 +885,10 @@ function endSession(msg, explicit) {
   if (!DEMO) { lsSet('sjhub.content', null); loadContent().then(() => { if (!document.querySelector('.lesson')) route(); }); }
   if (msg) { toast(DEMO ? msg : '로그인 시간이 지났어요. 허브에서 다시 들어와 주세요.'); if (DEMO) openModal('login-modal'); }
 }
-window.logout = async () => { try { await api('logout'); } catch {} endSession(null, true); toast('로그아웃했어요.'); };
+window.logout = async () => {
+  if (!DEMO) { endSession(null, true); location.href = HUB_HOME + '?logout=1'; return; }   // 로그인이 허브 하나라 허브에서 로그아웃해요
+  try { await api('logout'); } catch {} endSession(null, true); toast('로그아웃했어요.');
+};
 window.openLogin = () => openModal('login-modal');
 window.openPw = () => openModal('pw-modal');
 
@@ -1970,7 +1973,7 @@ function viewDash() {
       <h1>선생님 대시보드</h1>
       <div class="dash-tools">
         <button class="btn" onclick="exportCsv()">${ic('download')} 엑셀로 내려받기</button>
-        ${typeof SHEET_URL !== 'undefined' && SHEET_URL ? `<a class="btn" href="${esc(SHEET_URL)}" target="_blank" rel="noopener">${ic('sheet')} 구글 시트 ${ic('ext')}</a>` : ''}
+        ${(dashData && dashData.sheetUrl) || (typeof SHEET_URL !== 'undefined' && SHEET_URL) ? `<a class="btn" href="${esc((dashData && dashData.sheetUrl) || SHEET_URL)}" target="_blank" rel="noopener">${ic('sheet')} 구글 시트 ${ic('ext')}</a>` : ''}
         ${DEMO ? '' : `<button class="btn" onclick="toggleOpenPanel()">${ic('lock')} 진도 공개</button>`}
         <button class="btn" onclick="dashData=null;route()">${ic('refresh')} 새로고침</button>
         ${DEMO ? `<button class="btn ghost" onclick="openPw()">${ic('key')} 비밀번호</button>` : ''}
@@ -2392,8 +2395,7 @@ function toast(msg) {
 /* ---------- 시작 ---------- */
 (async () => {
   const hu = hubUser();
-  if (session && hu && session.id !== hu.id) { session = null; lsSet(LS_SESSION, null); }   // 허브에 다른 사람이 로그인했으면 그 사람으로
-  if (session && session.viaHub && !hu) { session = null; lsSet(LS_SESSION, null); }      // 허브에서 로그아웃했으면 여기도 로그아웃
+  if (!DEMO && session && (!hu || session.token !== hu.token)) { session = null; lsSet(LS_SESSION, null); }   // 허브 로그인과 다르면(로그아웃·다른 사람) 새로
   if (!session && hu && !DEMO) { hubChecking = true; renderUser(); route(); await hubAutoLogin(); hubChecking = false; }
   renderUser();
   loadDrafts();
