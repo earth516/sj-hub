@@ -32,7 +32,7 @@ const SHEET_OPEN = '진도공개';
 
 /* ---------- 처음 한 번 실행: 시트 탭 만들기 ---------- */
 function studySetup() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = studySS_();
   if (!ss.getSheetByName(SHEET_PROGRESS)) {
     const p = ss.insertSheet(SHEET_PROGRESS);
     p.appendRow(['학번', '이름', '활동', '완료 시각']);
@@ -54,7 +54,7 @@ function studySetup() {
 
 /* 사이트 내용 탭 만들기 + 예시 단원(대기 대순환과 표층 해류) 채우기 */
 function setupContent() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = studySS_();
   const make = (name, head, rows, widths) => {
     if (ss.getSheetByName(name)) return;
     const sh = ss.insertSheet(name);
@@ -99,6 +99,7 @@ function setupContent() {
 /* ---------- 시트 메뉴 ---------- */
 function studyMenu_() {
   SpreadsheetApp.getUi().createMenu('공부하기')
+    .addItem('공부하기 내용 시트 주소 보기', 'showStudySheet')
     .addItem('요약 탭 새로 만들기', 'buildSummary')
     .addItem('진도 공개 표 만들기·새로고침', 'buildOpenSheet')
     .addItem('주차까지 열기 (반 선택)', 'openByWeek')
@@ -119,7 +120,7 @@ function clearContentCache() { CacheService.getScriptCache().remove(CONTENT_CACH
 function isContentTab(n) { return CONTENT_TABS.some(b => n === b || n.endsWith(' ' + b)); }
 function readTable(name) {   // '단원' 이라고 부르면 '통합과학1 단원', '지구과학 단원' 같은 탭도 함께 읽어요
   const out = [];
-  SpreadsheetApp.getActive().getSheets().forEach(sh => {
+  studySS_().getSheets().forEach(sh => {
     const n = sh.getName();
     if (n !== name && !n.endsWith(' ' + name)) return;
     const rows = sh.getDataRange().getDisplayValues();
@@ -158,7 +159,7 @@ function getContent() {
     };
   });
   const data = { ok: true, units, at: new Date().toISOString() };
-  try { cache.put(CONTENT_CACHE, JSON.stringify(data), 600); } catch (err) {}   // 10분 동안 저장 (빠르게)
+  try { cache.put(CONTENT_CACHE, JSON.stringify(data), 120); } catch (err) {}   // 2분 동안 저장 (시트를 고치면 2분 안에 사이트에 반영)
   return data;
 }
 
@@ -203,7 +204,7 @@ function gradeOx(u, req) {
 
 /* 학생 × 단원 표: OX 점수와 개념 정리 제출 여부 */
 function buildSummary() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = studySS_();
   const students = readStudents().filter(s => s.role !== TEACHER);
   const notes = readNotes();
   const units = [...new Set(notes.map(n => n.unit))].sort();
@@ -236,6 +237,10 @@ function studyPost_(req) {
       case 'gradeOx':  return out(withUser(req, u => gradeOx(u, req)));
       case 'gradeBlank': return out(withUser(req, u => gradeBlank(u, req)));
       case 'bankAnswer': return out(withUser(req, u => bankAnswer(u, req)));
+      case 'bankAdd':    return out(withTeacher(req, () => bankAdd(req)));
+      case 'bankRemove': return out(withTeacher(req, () => bankRemove(req)));
+      case 'applyAdd':   return out(withTeacher(req, () => applyAdd(req)));
+      case 'applyRemove': return out(withTeacher(req, () => applyRemove(req)));
       case 'progress': return out(withUser(req, u => ({ ok: true, done: getDone(u.id) })));
       case 'mark':     return out(withUser(req, u => mark(u, req)));
       case 'notes':    return out(withUser(req, u => {
@@ -253,7 +258,6 @@ function studyPost_(req) {
       case 'openWeek': return out(withTeacher(req, () => openWeek(req)));
       case 'feedback': return out(withTeacher(req, () => feedback(req)));
       case 'logout':   return out({ ok: true });   // 로그아웃은 허브가 해요
-      case 'importStudy': return out(importStudy_(req));   // 옛 공부하기 시트에서 내용 탭 옮기기 (한 번만 쓰고 지워요)
       default:         return out({ ok: false, error: '알 수 없는 요청이에요.' });
     }
   } catch (err) {
@@ -295,7 +299,7 @@ function findStudent(id) { return readStudents().find(s => s.id === id) || null;
 
 /* ---------- 진도 기록 ---------- */
 function getDone(id) {
-  const rows = SpreadsheetApp.getActive().getSheetByName(SHEET_PROGRESS).getDataRange().getDisplayValues();
+  const rows = studySS_().getSheetByName(SHEET_PROGRESS).getDataRange().getDisplayValues();
   return rows.slice(1).filter(r => String(r[0]).trim() === id).map(r => r[2]);
 }
 
@@ -305,7 +309,7 @@ function mark(u, req) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);   // 여러 학생이 동시에 눌러도 꼬이지 않게
   try {
-    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_PROGRESS);
+    const sh = studySS_().getSheetByName(SHEET_PROGRESS);
     const rows = sh.getDataRange().getDisplayValues();
     const found = [];
     for (let r = 1; r < rows.length; r++) if (rows[r][0] === u.id && rows[r][2] === key) found.push(r + 1);
@@ -320,7 +324,7 @@ function mark(u, req) {
 
 /* ---------- 학생이 쓴 글·점수 ---------- */
 function readNotes() {
-  const rows = SpreadsheetApp.getActive().getSheetByName(SHEET_NOTES).getDataRange().getDisplayValues();
+  const rows = studySS_().getSheetByName(SHEET_NOTES).getDataRange().getDisplayValues();
   return rows.slice(1).map(r => ({ id: r[0], name: r[1], unit: r[2], field: r[3], text: r[4], last: r[5], first: r[6] || r[5] }));
 }
 
@@ -357,7 +361,7 @@ function writeNote(id, name, unit, field, text) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_NOTES);
+    const sh = studySS_().getSheetByName(SHEET_NOTES);
     const rows = sh.getDataRange().getDisplayValues();
     const now = new Date();
     for (let r = 1; r < rows.length; r++) {
@@ -377,7 +381,7 @@ function dash() {
   const students = readStudents().filter(s => s.role !== TEACHER).map(s => ({ id: s.id, name: s.name, cls: s.cls || classOf(s.id) }));
   const oxKey = {};   // 문항별 정답 (선생님 화면에만)
   readTable(T_OX).sort((a, b) => Number(a['번호']) - Number(b['번호'])).forEach(o => (oxKey[o['단원코드']] = oxKey[o['단원코드']] || []).push(normOX(o['정답'])));
-  return { ok: true, students, notes: readNotes(), oxKey, sheetUrl: SpreadsheetApp.getActive().getUrl() };
+  return { ok: true, students, notes: readNotes(), oxKey, sheetUrl: studySS_().getUrl() };
 }
 
 /* 선생님 채점·코멘트 → 학생의 '내 기록'에 보여요 */
@@ -406,7 +410,7 @@ function classOf(id) { return /^\d{5}$/.test(id) ? `${id[0]}학년 ${Number(id.s
 
 /* '진도공개' 탭 읽기 → { classes, map: {단원코드: {반: true/false}}, week: {단원코드: 주차} } */
 function openSheets() {   // '통합과학1 진도공개', '통합과학2 진도공개', '지구과학 진도공개' … (옛 '진도공개' 한 장도 읽어요)
-  return SpreadsheetApp.getActive().getSheets().filter(sh => { const n = sh.getName(); return n === SHEET_OPEN || n.endsWith(' ' + SHEET_OPEN); });
+  return studySS_().getSheets().filter(sh => { const n = sh.getName(); return n === SHEET_OPEN || n.endsWith(' ' + SHEET_OPEN); });
 }
 function readOpen() {
   const res = { classes: [], map: {}, week: {} };
@@ -450,7 +454,7 @@ function contentFor(user) {
 
 /* 시트 메뉴: 진도 공개 표 만들기·새로고침 (이미 체크한 칸은 그대로 두고 새 단원·새 반만 추가) */
 function buildOpenSheet() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = studySS_();
   const old = readOpen();
   const classes = [...new Set([...old.classes, ...readStudents().filter(s => s.role !== TEACHER).map(s => s.cls || classOf(s.id))])].sort();
   const units = readTable(T_UNITS).filter(u => u['단원코드'] && u['공개'] !== 'X')
@@ -478,7 +482,7 @@ function buildOpenSheet() {
   });
   if (legacy && !made.some(s => s.getName() === SHEET_OPEN)) ss.deleteSheet(legacy);
   applySheetTools();
-  ss.toast('과목별 [진도공개] 탭에서 체크한 반에 그 단원이 열려요. 주차 칸에 숫자를 쓰면 [주차까지 열기]를 쓸 수 있어요.');
+  studyToast_('과목별 [진도공개] 탭에서 체크한 반에 그 단원이 열려요. 주차 칸에 숫자를 쓰면 [주차까지 열기]를 쓸 수 있어요.');
 }
 
 /* 시트 메뉴: N주차까지 열기 (주차 칸에 숫자가 있는 단원만 — N주차 이하는 열고, 더 뒤 주차는 닫아요) */
@@ -541,7 +545,7 @@ function openWeek(req) {
 /* ---------- 시트 편의: 필터·드롭다운 ---------- */
 // 메뉴 [필터·드롭다운 적용]을 누르면 모든 탭에 필터와 선택 목록이 붙어요.
 function applySheetTools() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = studySS_();
   const list = (values, strict) => SpreadsheetApp.newDataValidation().requireValueInList(values, true).setAllowInvalid(!strict).build();
   const colOf = (sh, name) => sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getDisplayValues()[0].map(h => String(h).trim()).indexOf(name) + 1;
   const dropdown = (sh, name, values, strict) => {
@@ -568,7 +572,7 @@ function applySheetTools() {
     sh.getDataRange().createFilter();
     sh.setFrozenRows(1);
   });
-  ss.toast('필터(머리글 옆 ▼)와 선택 목록을 붙였어요.');
+  studyToast_('필터(머리글 옆 ▼)와 선택 목록을 붙였어요.');
 }
 
 
@@ -599,9 +603,114 @@ function bankAnswer(u, req) {
   return { ok: true, recorded: !w.kept, kept: w.kept };
 }
 
+/* ============================================================
+   선생님이 사이트에서 개념적용 문제를 넣고 빼기 (대시보드 대신 개념적용 화면에서)
+   ============================================================ */
+function studyTab_(base) {   // '개념적용 문제' 또는 '통합과학2 개념적용 문제' 같은 탭을 찾아요 (첫 번째)
+  return studySS_().getSheets().find(sh => { const n = sh.getName(); return n === base || n.endsWith(' ' + base); }) || null;
+}
+function headIdx_(sh) { const h = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getDisplayValues()[0].map(x => String(x).trim()); return name => h.indexOf(name); }
+/* 학생 기록이 '순서·번호'에 묶여 있어서, 지운 번호는 다시 쓰지 않아요 */
+function nextSeq_(kind, unit, used) {
+  const props = PropertiesService.getScriptProperties(), key = 'seq|' + kind + '|' + unit;
+  const n = Math.max(Number(props.getProperty(key) || 0), ...used.map(Number).filter(x => x > 0), 0) + 1;
+  props.setProperty(key, String(n));
+  return n;
+}
+function bankLabelOf_(code) {
+  const hit = () => readTable(T_BANKLIST).find(t => t['주제코드'] === code);
+  let t = hit();
+  if (!t) { buildBankList_(); t = hit(); }   // 주제 목록이 비었거나 오래됐으면 새로 불러와요
+  return t ? t['표시 이름'] : '';
+}
+function bankAdd(req) {
+  const unit = String(req.code || '').trim(), topic = String(req.topic || '').trim(), num = String(req.num || '').replace(/\D/g, '');
+  if (!unit || !findUnitRow(unit)) return { ok: false, error: '단원을 찾지 못했어요.' };
+  if (!topic || !num) return { ok: false, error: '주제와 번호가 필요해요.' };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const label = bankLabelOf_(topic);
+    if (!label) return { ok: false, error: '문제은행 주제 목록에서 이 주제를 찾지 못했어요.' };
+    let sh = studyTab_(T_BANKQ);
+    if (!sh) {
+      sh = studySS_().insertSheet(T_BANKQ);
+      sh.getRange(1, 1, 1, 4).setValues([['단원코드', '순서', '주제', '번호']]).setFontWeight('bold').setBackground('#e8f5f3');
+      sh.getRange('A:D').setNumberFormat('@'); sh.setFrozenRows(1); sh.setColumnWidth(3, 300);
+    }
+    const mine = readTable(T_BANKQ).filter(r => r['단원코드'] === unit);
+    const dup = mine.find(r => r['주제'] === label && String(r['번호']).replace(/번$/, '') === num);
+    if (dup) return { ok: true, exists: true, n: dup['순서'] };
+    const n = nextSeq_('bq', unit, mine.map(r => r['순서']));
+    const ix = headIdx_(sh), row = new Array(Math.max(sh.getLastColumn(), 4)).fill('');
+    row[ix('단원코드')] = unit; row[ix('순서')] = String(n); row[ix('주제')] = label; row[ix('번호')] = num;
+    const r = sh.getLastRow() + 1;
+    sh.getRange(r, 1, 1, row.length).setNumberFormat('@').setValues([row]);
+    clearContentCache();
+    return { ok: true, n: String(n) };
+  } finally { lock.releaseLock(); }
+}
+function removeRow_(base, unit, keyCol, key) {
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    for (const sh of studySS_().getSheets()) {
+      const nm = sh.getName(); if (nm !== base && !nm.endsWith(' ' + base)) continue;
+      const v = sh.getDataRange().getDisplayValues(), h = v[0].map(x => String(x).trim()), cu = h.indexOf('단원코드'), ck = h.indexOf(keyCol);
+      for (let i = v.length - 1; i >= 1; i--) if (String(v[i][cu]).trim() === unit && String(v[i][ck]).trim() === key) { sh.deleteRow(i + 1); clearContentCache(); return { ok: true }; }
+    }
+    return { ok: false, error: '지울 문제를 찾지 못했어요.' };
+  } finally { lock.releaseLock(); }
+}
+function bankRemove(req) { return removeRow_(T_BANKQ, String(req.code || '').trim(), '순서', String(req.n || '').trim()); }
+function applyAdd(req) {
+  const unit = String(req.code || '').trim(), q = String(req.q || '').trim().slice(0, 1000);
+  if (!unit || !findUnitRow(unit)) return { ok: false, error: '단원을 찾지 못했어요.' };
+  if (!q) return { ok: false, error: '문제를 적어 주세요.' };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    let sh = studyTab_(T_APPLY);
+    if (!sh) {
+      sh = studySS_().insertSheet(T_APPLY);
+      sh.getRange(1, 1, 1, 6).setValues([['단원코드', '번호', '문제', '힌트', '모범 답안', '소제목']]).setFontWeight('bold').setBackground('#e8f5f3');
+      sh.setFrozenRows(1); sh.setColumnWidth(3, 420);
+    }
+    const ix = headIdx_(sh);
+    if (ix('단원코드') < 0 || ix('번호') < 0 || ix('문제') < 0) return { ok: false, error: "'개념적용' 탭 머리글(단원코드·번호·문제)을 확인해 주세요." };
+    const n = nextSeq_('apply', unit, readTable(T_APPLY).filter(r => r['단원코드'] === unit).map(r => r['번호']));
+    const row = new Array(Math.max(sh.getLastColumn(), 3)).fill('');
+    const put = (k, v) => { const i = ix(k); if (i >= 0) row[i] = v; };
+    put('단원코드', unit); put('번호', String(n)); put('문제', q);
+    put('힌트', String(req.hint || '').slice(0, 500)); put('모범 답안', String(req.model || '').slice(0, 2000)); put('소제목', String(req.sec || '').slice(0, 100));
+    sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setNumberFormat('@').setValues([row]);
+    clearContentCache();
+    return { ok: true, n: String(n) };
+  } finally { lock.releaseLock(); }
+}
+function applyRemove(req) { return removeRow_(T_APPLY, String(req.code || '').trim(), '번호', String(req.n || '').trim()); }
+
+/* 두 문제은행의 주제 목록을 '문제은행 주제' 탭에 채워요 (메뉴와 사이트에서 함께 써요) */
+function buildBankList_() {
+  const ss = studySS_();
+  const rows = [];
+  BANK_SITES.forEach(b => {
+    const res = UrlFetchApp.fetch(b.url + 'data/catalog.json', { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error(b.name + ' 주제 목록을 불러오지 못했어요. (' + res.getResponseCode() + ')');
+    JSON.parse(res.getContentText()).subjects.forEach(sj => sj.units.forEach(un => un.topics.forEach(t => {
+      if (t.n && t.n.mc) rows.push([sj.name + ' · ' + t.name, sj.name, un.name, t.n.mc, b.url, t.code]);
+    })));
+  });
+  let sh = ss.getSheetByName(T_BANKLIST);
+  if (sh) sh.clear(); else sh = ss.insertSheet(T_BANKLIST);
+  const head = ['표시 이름', '과목', '대단원', '문항 수', '사이트', '주제코드'];
+  sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#e8f5f3');
+  if (rows.length) sh.getRange(2, 1, rows.length, head.length).setNumberFormat('@').setValues(rows);
+  sh.setFrozenRows(1); sh.setColumnWidth(1, 300); sh.setColumnWidth(3, 220);
+  clearContentCache();
+  return rows.length;
+}
+
 /* 시트 메뉴: 두 문제은행의 주제 목록을 불러와 '문제은행 주제' 탭을 채우고, '개념적용 문제' 탭 주제 칸에 드롭다운을 붙여요 */
 function refreshBankTopics() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = studySS_();
   const rows = [];
   BANK_SITES.forEach(b => {
     const res = UrlFetchApp.fetch(b.url + 'data/catalog.json', { muteHttpExceptions: true });
@@ -626,36 +735,45 @@ function refreshBankTopics() {
   const rule = SpreadsheetApp.newDataValidation().requireValueInRange(sh.getRange(2, 1, rows.length, 1), true).setAllowInvalid(false).build();
   q.getRange(2, 3, Math.max(q.getMaxRows() - 1, 1), 1).setDataValidation(rule);
   clearContentCache();
-  ss.toast(`주제 ${rows.length}개를 불러왔어요. '개념적용 문제' 탭의 주제 칸에서 골라 쓰세요.`);
+  studyToast_(`주제 ${rows.length}개를 불러왔어요. '개념적용 문제' 탭의 주제 칸에서 골라 쓰세요.`);
 }
 
-/* ---------- 옛 공부하기 시트에서 내용 탭 옮기기 (한 번만 쓰고 지워요) ---------- */
-const IMPORT_KEY = '';   // 옮길 때만 잠깐 채워요
-function importStudy_(req) {
-  if (!IMPORT_KEY || req.key !== IMPORT_KEY) return { ok: false, error: '권한이 없어요.' };
-  const ss = SpreadsheetApp.getActive(), done = [];
-  (req.tabs || []).forEach(t => {
-    const name = String(t.name || ''); const rows = t.rows || [];
-    if (!name || name === '학생명단' || name === SHEET_PROGRESS || name === SHEET_NOTES || !rows.length) return;
-    let sh = ss.getSheetByName(name);
-    if (sh) { const f = sh.getFilter(); if (f) f.remove(); sh.clear(); sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).clearDataValidations(); } else sh = ss.insertSheet(name);
-    const w = Math.max(...rows.map(r => r.length));
-    const vals = rows.map(r => { const x = r.slice(); while (x.length < w) x.push(''); return x; });
-    const isOpen = name === SHEET_OPEN || name.endsWith(' ' + SHEET_OPEN);
-    if (sh.getMaxColumns() < w) sh.insertColumnsAfter(sh.getMaxColumns(), w - sh.getMaxColumns());
-    sh.getRange(1, 1, vals.length, w).setNumberFormat('@');
-    if (isOpen && w > 4 && vals.length > 1) sh.getRange(2, 5, vals.length - 1, w - 4).setNumberFormat('General');
-    sh.getRange(1, 1, vals.length, w).setValues(vals);
-    if (isOpen && w > 4 && vals.length > 1) sh.getRange(2, 5, vals.length - 1, w - 4).insertCheckboxes();
-    sh.getRange(1, 1, 1, w).setFontWeight('bold').setBackground('#e8f5f3');
-    sh.getRange(1, 1, vals.length, w).setWrap(true).setVerticalAlignment('top');
-    sh.setFrozenRows(1);
-    done.push(name + ' ' + (vals.length - 1) + '줄');
-  });
-  [[SHEET_PROGRESS, ['학번', '이름', '활동', '완료 시각']], [SHEET_NOTES, ['학번', '이름', '단원', '항목', '내용', '마지막 저장', '처음 저장']]].forEach(([n, h]) => {
-    if (ss.getSheetByName(n)) return;
-    const sh = ss.insertSheet(n); sh.appendRow(h); sh.getRange('A:A').setNumberFormat('@'); sh.setFrozenRows(1);
-  });
-  clearContentCache();
-  return { ok: true, done };
+
+/* ============================================================
+   공부하기 내용 시트 — 단원·OX 등 수업 내용과 진도·기록은 허브 시트가 아닌 '공부하기 내용' 시트에 있어요.
+   (같은 개인 계정, 서버는 이 허브 서버 하나)
+   ============================================================ */
+const STUDY_SHEET_KEY = 'study_sheet_id';
+let studySS__ = null;
+function studySS_() {
+  if (studySS__) return studySS__;
+  const id = PropertiesService.getScriptProperties().getProperty(STUDY_SHEET_KEY);
+  studySS__ = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActive();
+  return studySS__;
+}
+function studyToast_(msg) { try { SpreadsheetApp.getActive().toast(msg); } catch (e) {} }
+function showStudySheet() {
+  SpreadsheetApp.getUi().alert('공부하기 내용 시트 (단원·OX·진도공개·기록 등)\n\n' + studySS_().getUrl() + '\n\n내용을 고치면 2분 안에 사이트에 반영돼요.');
+}
+/* 처음 한 번: 허브 시트의 공부하기 탭을 새 시트 '공부하기 내용'으로 복사하고 연결해요 (허브 탭은 그대로 둬요) */
+function makeStudySheet() {
+  const hub = SpreadsheetApp.getActive();
+  const isStudy = n => isContentTab(n) || n === SHEET_OPEN || n.endsWith(' ' + SHEET_OPEN) || n === SHEET_PROGRESS || n === SHEET_NOTES || n === SHEET_SUMMARY;
+  const tabs = hub.getSheets().filter(sh => isStudy(sh.getName()));
+  const dest = SpreadsheetApp.create('공부하기 내용 (SJ\'s EarthScience)');
+  tabs.forEach(sh => { const c = sh.copyTo(dest); c.setName(sh.getName()); });
+  dest.getSheets().filter(sh => !isStudy(sh.getName())).forEach(sh => dest.deleteSheet(sh));
+  PropertiesService.getScriptProperties().setProperty(STUDY_SHEET_KEY, dest.getId());
+  CacheService.getScriptCache().remove(CONTENT_CACHE);
+  Logger.log('만들었어요: ' + dest.getUrl() + ' (탭 ' + dest.getSheets().length + '개)');
+  return dest.getUrl();
+}
+/* 새 시트에서 잘 되는 걸 확인한 뒤: 허브 시트에 남은 공부하기 탭 지우기 */
+function removeStudyTabsFromHub() {
+  const hub = SpreadsheetApp.getActive(), id = PropertiesService.getScriptProperties().getProperty(STUDY_SHEET_KEY);
+  if (!id || id === hub.getId()) throw new Error('먼저 makeStudySheet를 실행해 주세요.');
+  const isStudy = n => isContentTab(n) || n === SHEET_OPEN || n.endsWith(' ' + SHEET_OPEN) || n === SHEET_PROGRESS || n === SHEET_NOTES || n === SHEET_SUMMARY;
+  const gone = hub.getSheets().filter(sh => isStudy(sh.getName()));
+  gone.forEach(sh => hub.deleteSheet(sh));
+  Logger.log('허브 시트에서 지운 탭: ' + gone.length + '개');
 }

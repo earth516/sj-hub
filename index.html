@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>SJ SCIENCE</title>
+<link rel="icon" type="image/png" href="images/favicon.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{
@@ -69,6 +71,11 @@ h2{font-size:16px;margin:28px 0 10px;font-weight:700}
 .gate{max-width:480px;margin:9vh auto 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
 .gate-ic{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:color-mix(in srgb,var(--sea) 15%,transparent);color:var(--sea)}
 .gate-ic svg{width:34px;height:34px}
+.gate-ic:has(img){background:none;width:auto;height:auto}
+img.art{display:inline-block;vertical-align:middle;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(80,50,20,.10))}
+.todo h2 img.art{margin:-6px 2px -4px -2px}
+.banner img.art{margin:-8px 4px -8px -4px}
+h1.h-art{display:flex;align-items:center;gap:10px}
 .bsec{margin:14px 0 2px;font-size:1em;color:var(--sea);display:flex;align-items:center;gap:8px}
 .bsec::before{content:'';width:4px;height:1.1em;border-radius:2px;background:var(--sea)}
 .esec{display:inline-block;margin-bottom:6px;padding:3px 10px;border-radius:999px;font-size:.82em;font-weight:600;background:color-mix(in srgb,var(--sea) 14%,transparent);color:var(--sea)}
@@ -88,6 +95,21 @@ h2{font-size:16px;margin:28px 0 10px;font-weight:700}
 .fbw:empty{display:none}.fbw{margin:8px 0 2px}
 .fbtop{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}.fbitem>b{display:block;margin-bottom:4px}
 .applyqs{display:flex;flex-direction:column;gap:18px}
+.ttools{border:1.5px dashed #e0b88a;background:#fff8ee;border-radius:18px;padding:14px 16px;margin:8px 0 18px}
+.ttop{display:flex;align-items:center;gap:10px;margin-bottom:10px}.ttop b{display:flex;align-items:center;gap:6px}
+.tbtns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+#applyform{margin-top:10px;display:flex;flex-direction:column;gap:4px}#applyform[hidden]{display:none}
+#applyform textarea,#applyform input,.bp input,.bp select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;color:var(--ink)}
+.bp{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.bp-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bp-row select{flex:1 1 180px;width:auto}.bp-row input{flex:1 1 220px;width:auto}
+.bp-list{display:flex;flex-direction:column;gap:10px}
+.bp-item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.bp-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:13px}.bp-head .btn,.bp-head .bp-in{margin-left:auto}
+.bp-in{font-weight:700;color:var(--ok);font-size:12.5px}
+.bp-ch{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:14px}
+.bp-pg{justify-content:center}
+.tdel{margin-left:auto;color:var(--coral)}.tdelrow{display:flex;margin-bottom:-12px}
+
 .hub3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:6px 0 20px}
 .hub{display:flex;flex-direction:column;gap:6px;padding:20px 18px;background:var(--surface);border:1px solid var(--line);border-radius:16px;text-decoration:none;color:inherit;transition:transform .18s,border-color .18s,box-shadow .18s}
 .hub:hover{transform:translateY(-2px);border-color:var(--c,var(--sea));box-shadow:0 6px 18px color-mix(in srgb,var(--c,var(--sea)) 18%,transparent)}
@@ -659,6 +681,20 @@ body.lesson-mode main{height:calc(100vh - 53px);height:calc(100dvh - 53px)}
 .banner{background:#fff8e6;border-color:#f1d68a}
 footer{border-top:1px solid var(--line);background:transparent}
 .gate{margin-top:6vh}
+
+/* 머리글 — 허브와 똑같이 */
+#skytop header .bar{max-width:960px;padding:0 24px;height:60px;gap:18px}
+#skytop .brand{font-weight:800;letter-spacing:-.02em}
+#skytop .site-title{font-size:18px}
+#skytop .userbox{display:flex;align-items:center;gap:18px}
+#skytop .link{background:none;border:0;padding:0;font:inherit;font-size:14px;color:rgba(255,255,255,.72);text-decoration:none;white-space:nowrap;cursor:pointer}
+#skytop .link:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+#skytop .who{font-size:14px;font-weight:600;color:#fff;white-space:nowrap}
+body.lesson-mode main{height:calc(100vh - 61px);height:calc(100dvh - 61px)}
+.skyhero{max-width:960px;padding:40px 24px 52px}
+main{max-width:960px;padding-left:24px;padding-right:24px}
+body.wide main{max-width:1200px}
+@media (max-width:560px){#skytop .who{display:none}#skytop header .bar{gap:10px;padding:0 16px}#skytop .userbox{gap:10px}#skytop .site-title{font-size:16px}#skytop .link{font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -668,10 +704,9 @@ footer{border-top:1px solid var(--line);background:transparent}
 <header>
   <div class="bar">
     <a class="brand" href="#/" title="공부하기 처음으로">
-      <span class="site-title"><b>SJ's</b> EarthScience</span><span class="brand-sub">공부하기</span>
+      <span class="site-title"><b>SJ's</b> EarthScience</span>
     </a>
     <div class="spacer"></div>
-    <a class="tohub" id="tohub" href="https://earth516.github.io/earthscience/" title="SJ's EarthScience 홈으로"><span aria-hidden="true">🌏</span><span class="t">EarthScience 홈</span></a>
     <div class="userbox" id="userbox"></div>
   </div>
 </header>
@@ -729,7 +764,7 @@ footer{border-top:1px solid var(--line);background:transparent}
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
-<script>if (typeof LINKS !== 'undefined' && LINKS.hub) document.getElementById('tohub').href = LINKS.hub;</script>
+
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -961,6 +996,9 @@ window.openPw = () => openModal('pw-modal');
 
 /* ---------- 아이콘 (선 그림) ---------- */
 const ICONS = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
   atom: '<circle cx="12" cy="12" r="1.4"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(120 12 12)"/>',
   flask: '<path d="M9 3h6M10 3v6L4.8 18.5A1.6 1.6 0 0 0 6.2 21h11.6a1.6 1.6 0 0 0 1.4-2.5L14 9V3"/><path d="M7.5 15h9"/>',
@@ -996,6 +1034,7 @@ const ICONS = {
   sheet: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/>',
 };
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+const art = (n, s = 48) => `<img class="art" src="images/icons/${n}.webp" alt="" width="${s}" height="${s}" loading="lazy">`;   // 말랑한 3D 아이콘 (허브와 같은 그림체)
 const SUBJ_ICON = { earth: 'globe', int: 'atom' };
 const subjIcon = s => SUBJ_ICON[s.id] ? ic(SUBJ_ICON[s.id]) : esc(s.icon || '');
 /* 진도 링 (과목 카드 오른쪽) */
@@ -1011,16 +1050,15 @@ window.cycleFz = () => { fzi = (fzi + 1) % FZ.length; lsSet('sjhub.fz', fzi); ap
 /* ---------- 머리글 오른쪽 ---------- */
 function renderUser() {
   const dark = theme === 'dark';
-  $('userbox').innerHTML =
-    `<button class="btn ghost icon-btn" onclick="cycleFz()" title="학습 화면 글자 크기" aria-label="글자 크기 바꾸기">${ic('type')}</button>
-` +
-    (session
-      ? `<span class="uname">${ic('user')}<span class="nm">${esc(session.name)}</span></span>
-         ${session.role === '교사'
-           ? `<a class="btn primary" href="#/dash">${ic('chart')}<span class="tx">대시보드</span></a>`
-           : `<a class="btn primary" href="#/me">${ic('folder')}<span class="tx">내 기록</span></a>`}
-         <button class="btn ghost icon-btn" onclick="logout()" title="로그아웃" aria-label="로그아웃">${ic('logout')}</button>`
-      : `<button class="btn primary" onclick="openLogin()">로그인</button>`);
+  // 허브(SJ's EarthScience) 머리글과 같은 모양: 글자 링크만
+  const hubHome = (typeof LINKS !== 'undefined' && LINKS.hub) || HUB_HOME;
+  $('userbox').innerHTML = session
+    ? `<a class="link" href="${esc(hubHome)}">지구야놀자 홈</a>
+       ${session.role === '교사' ? `<a class="link" href="#/dash">대시보드</a>` : `<a class="link" href="#/me">내 기록</a>`}
+       <span class="who">${esc(session.name)}</span>
+       <button class="link" onclick="logout()">로그아웃</button>`
+    : `<a class="link" href="${esc(hubHome)}">지구야놀자 홈</a>
+       ${DEMO ? `<button class="link" onclick="openLogin()">로그인</button>` : ''}`;
 }
 
 /* ---------- 완료 체크 (링크형 단원) ---------- */
@@ -1069,7 +1107,7 @@ let gateShown = false;
 function viewGate() {
   if (DEMO && !gateShown && !hubChecking) { gateShown = true; setTimeout(() => openModal('login-modal'), 60); }
   return `<div class="gate">
-    <div class="gate-ic">${ic('atom')}</div>
+    <div class="gate-ic">${art('mascot', 72)}</div>
     <h1>${esc(SITE.title)}</h1>
     <p class="lead">${hubChecking ? '허브 로그인으로 들어가는 중이에요…' : DEMO ? '학번과 비밀번호로 로그인하면 내 과목의 개념정리와 개념적용을 볼 수 있어요.' : '지구야놀자(SJ\'s EarthScience)에 로그인한 뒤 [공부하기]를 누르면 바로 들어와요.'}</p>
     ${DEMO ? `<div class="banner"><b>체험 모드</b> · 학생은 <b>10101</b> / <b>1234</b>, 선생님은 <b>teacher</b> / <b>1234</b>로 로그인해 볼 수 있어요.</div>` : ''}
@@ -1082,8 +1120,8 @@ function viewHome() {
   return `
     ${DEMO ? `<div class="banner"><b>체험 모드</b> · 아직 구글 시트와 연결되지 않았어요. 기록은 이 브라우저에만 저장돼요.</div>` : ''}
     <div class="hub3">
-      <a class="hub" href="#/study" style="--c:#0f766e"><span class="hic"><img src="${HUB_IMG}icons/study.webp" alt="" onerror="this.replaceWith('📖')"></span><span class="htx"><h3>개념정리</h3><p>읽고 · 빈칸 · 서술형 · OX로 점검해요</p></span><span class="arr">→</span></a>
-      <a class="hub" href="#/apply" style="--c:#7c3aed"><span class="hic"><img src="${HUB_IMG}icons/microscope.webp" alt="" onerror="this.replaceWith('🔬')"></span><span class="htx"><h3>개념적용</h3><p>선생님이 낸 생각해볼 문제</p></span><span class="arr">→</span></a>
+      <a class="hub" href="#/study" style="--c:#0f766e"><span class="hic"><img src="images/icons/s_notes.webp" alt="" onerror="this.replaceWith('📖')"></span><span class="htx"><h3>개념정리</h3><p>읽고 · 빈칸 · 서술형 · OX로 점검해요</p></span><span class="arr">→</span></a>
+      <a class="hub" href="#/apply" style="--c:#7c3aed"><span class="hic"><img src="images/icons/s_apply.webp" alt="" onerror="this.replaceWith('💡')"></span><span class="htx"><h3>개념적용</h3><p>선생님이 낸 생각해볼 문제</p></span><span class="arr">→</span></a>
     </div>
     <div id="fbbanner"></div>
     ${viewTodo()}
@@ -1112,20 +1150,122 @@ function viewStudy() {
 function viewApply(sid, code) {
   const s = sid && subjectById(sid), u = s && allUnits(s).find(x => x.code === code);
   const nAp = x => (x.applies || []).length + (x.bankqs || []).length;
-  if (u && nAp(u)) {
+  const T = session && session.role === '교사';
+  if (u && (nAp(u) || T)) {
     const unitKey = `${s.id}|${u.code}`;
     curUnit = { s, u, L: { steps: [] }, unitKey, st: { oxs: {}, cur: 0, warned: {} }, apply: true }; pages = [];
     const bqs = u.bankqs || [], aps = u.applies || [];
     return `<div class="crumbs"><a href="#/">홈</a>${ic('right')}<a href="#/apply">개념적용</a></div>
-      <h1>${esc(u.title)}</h1><p class="lead">${bqs.length ? '먼저 문제를 풀고, ' : ''}${aps.length ? '배운 내용을 떠올려 내 생각을 써 보세요. 저장하면 선생님이 볼 수 있어요.' : '답을 고르면 맞았는지 바로 알려 줘요. 처음 고른 답이 기록돼요.'}</p>
-      ${bqs.length ? `<h2>객관식 문제</h2><div class="bkqs" id="bqs">${bqs.map(b => `<div class="bkq" id="bq-${esc(b.n)}"><div class="bkq-top"><b>${esc(b.n)}.</b><span class="btag">${esc(b.label)} · ${esc(b.num)}번</span><span class="first" id="bqf-${esc(b.n)}"></span></div><div class="bkq-load">문제를 불러오는 중…</div></div>`).join('')}</div>` : ''}
-      ${aps.length ? `${bqs.length ? '<h2>생각해볼 문제</h2>' : ''}<div class="applyqs" style="--c:${sc(s)}">${aps.map(a => renderWrite({ b: { write: 'apply' + a.n, label: a.q, outline: a.outline, sec: a.sec, placeholder: '내 생각을 적어 보세요.', hasModel: true }, st: { id: '' } })).join('')}</div>` : ''}`;
+      <h1>${esc(u.title)}</h1>${T ? applyTools(s, u) : ''}${!nAp(u) ? '<div class="banner">아직 이 단원에 넣은 문제가 없어요. 위 도구로 문제은행 문제나 생각해볼 문제를 넣어 보세요.</div>' : ''}<p class="lead">${bqs.length ? '먼저 문제를 풀고, ' : ''}${aps.length ? '배운 내용을 떠올려 내 생각을 써 보세요. 저장하면 선생님이 볼 수 있어요.' : '답을 고르면 맞았는지 바로 알려 줘요. 처음 고른 답이 기록돼요.'}</p>
+      ${bqs.length ? `<h2>객관식 문제</h2><div class="bkqs" id="bqs">${bqs.map(b => `<div class="bkq" id="bq-${esc(b.n)}"><div class="bkq-top"><b>${esc(b.n)}.</b><span class="btag">${esc(b.label)} · ${esc(b.num)}번</span><span class="first" id="bqf-${esc(b.n)}"></span>${T ? `<button class="btn sm tdel" onclick="delBankQ('${esc(b.n)}')">빼기</button>` : ''}</div><div class="bkq-load">문제를 불러오는 중…</div></div>`).join('')}</div>` : ''}
+      ${aps.length ? `${bqs.length ? '<h2>생각해볼 문제</h2>' : ''}<div class="applyqs" style="--c:${sc(s)}">${aps.map(a => (T ? `<div class="tdelrow"><button class="btn sm tdel" onclick="delApply('${esc(a.n)}')">생각해볼 문제 ${esc(a.n)} 빼기</button></div>` : '') + renderWrite({ b: { write: 'apply' + a.n, label: a.q, outline: a.outline, sec: a.sec, placeholder: '내 생각을 적어 보세요.', hasModel: true }, st: { id: '' } })).join('')}</div>` : ''}`;
   }
-  const list = mySubjects().map(s => ({ s, us: allUnits(s).filter(nAp) })).filter(v => v.us.length);
+  const list = mySubjects().map(s => ({ s, us: allUnits(s).filter(x => T ? x.fromSheet : nAp(x)) })).filter(v => v.us.length);
   return `<div class="crumbs"><a href="#/">홈</a>${ic('right')}개념적용</div>
     <h1>개념적용</h1>
-    ${list.length ? list.map(v => `<h2>${esc(v.s.title)}</h2><div class="links">${v.us.map(x => `<a class="lk" href="#/apply/${esc(v.s.id)}/${esc(x.code)}">${ic('help')}<div><b>${esc(x.title)}</b><span>${[(x.bankqs || []).length ? `객관식 ${x.bankqs.length}개` : '', (x.applies || []).length ? `생각해볼 문제 ${x.applies.length}개` : ''].filter(Boolean).join(' · ')}</span></div></a>`).join('')}</div>`).join('') : '<div class="banner">아직 올라온 생각해볼 문제가 없어요. 선생님이 문제를 올리면 여기에 나와요.</div>'}`;
+    ${list.length ? list.map(v => `<h2>${esc(v.s.title)}</h2><div class="links">${v.us.map(x => `<a class="lk" href="#/apply/${esc(v.s.id)}/${esc(x.code)}">${ic('help')}<div><b>${esc(x.title)}</b><span>${[(x.bankqs || []).length ? `객관식 ${x.bankqs.length}개` : '', (x.applies || []).length ? `생각해볼 문제 ${x.applies.length}개` : ''].filter(Boolean).join(' · ') || '아직 문제 없음 · 눌러서 넣기'}</span></div></a>`).join('')}</div>`).join('') : '<div class="banner">아직 올라온 생각해볼 문제가 없어요. 선생님이 문제를 올리면 여기에 나와요.</div>'}`;
 }
+
+/* ---------- 선생님 도구: 개념적용 문제 넣고 빼기 (학생에게는 안 보여요) ---------- */
+const BANKS = [
+  { name: '지구과학 문제은행', url: 'https://earth516.github.io/Earth_Test/' },
+  { name: '통합과학 문제은행', url: 'https://earth516.github.io/Integrated_test/' },
+];
+let bp = null;   // 문제은행 고르기 상태
+function applyTools(s, u) {
+  return `<div class="ttools"><div class="ttop"><b>${ic('settings')} 선생님 도구</b><span class="muted">학생에게는 보이지 않아요</span></div>
+    <div class="tbtns"><button class="btn primary" onclick="openBankPick()">${ic('search')} 문제은행에서 가져오기</button>
+    <button class="btn" onclick="toggleApplyForm()">${ic('plus')} 생각해볼 문제 쓰기</button></div>
+    <div id="bankpick"></div>
+    <div id="applyform" hidden>
+      <label class="q">문제</label><textarea id="af-q" rows="3" placeholder="학생에게 낼 생각해볼 문제"></textarea>
+      <label class="q">힌트 <span class="muted">(선택 · 학생이 [힌트 보기]로 봐요)</span></label><input id="af-hint" placeholder="예: 먹이 그물이 복잡할수록">
+      <label class="q">모범 답안 <span class="muted">(선택 · 학생이 저장한 뒤에만 보여요)</span></label><textarea id="af-model" rows="3"></textarea>
+      <label class="q">소제목 <span class="muted">(선택)</span></label><input id="af-sec" placeholder="예: 생태계평형과 먹이그물">
+      <div class="tbtns"><button class="btn primary" id="af-save" onclick="saveApplyQ()">넣기</button><button class="btn ghost" onclick="toggleApplyForm()">닫기</button></div>
+    </div></div>`;
+}
+async function refreshContentNow() {
+  const r = await api('content');
+  if (r && r.ok) { lsSet('sjhub.content', r); applyContent(r); }
+  route();
+}
+window.toggleApplyForm = () => { const f = $('applyform'); if (f) { f.hidden = !f.hidden; if (!f.hidden) $('af-q').focus(); } };
+window.saveApplyQ = async () => {
+  const q = $('af-q').value.trim(); if (!q) { toast('문제를 적어 주세요.'); return; }
+  const b = $('af-save'); b.disabled = true; b.textContent = '넣는 중…';
+  try {
+    const r = await api('applyAdd', { code: curUnit.u.code, q, hint: $('af-hint').value.trim(), model: $('af-model').value.trim(), sec: $('af-sec').value.trim() });
+    if (!r.ok) throw new Error(r.error);
+    toast('생각해볼 문제를 넣었어요.'); await refreshContentNow();
+  } catch (e) { if (e.message !== 'EXPIRED') toast(e.message || '넣지 못했어요.'); b.disabled = false; b.textContent = '넣기'; }
+};
+window.delApply = async n => {
+  if (!confirm(`생각해볼 문제 ${n}번을 이 단원에서 뺄까요? 학생이 쓴 답은 기록 탭에 그대로 남아요.`)) return;
+  try { const r = await api('applyRemove', { code: curUnit.u.code, n }); if (!r.ok) throw new Error(r.error); toast('뺐어요.'); await refreshContentNow(); }
+  catch (e) { if (e.message !== 'EXPIRED') toast(e.message || '빼지 못했어요.'); }
+};
+window.delBankQ = async n => {
+  if (!confirm(`객관식 ${n}번을 이 단원에서 뺄까요? 학생 풀이 기록은 그대로 남아요.`)) return;
+  try { const r = await api('bankRemove', { code: curUnit.u.code, n }); if (!r.ok) throw new Error(r.error); toast('뺐어요.'); await refreshContentNow(); }
+  catch (e) { if (e.message !== 'EXPIRED') toast(e.message || '빼지 못했어요.'); }
+};
+window.openBankPick = async () => {
+  const el = $('bankpick'); if (!el) return;
+  if (bp && el.innerHTML) { el.innerHTML = ''; bp = null; return; }
+  bp = { site: curUnit.s.id === 'earth' ? 0 : 1, cat: null, sj: 0, un: 0, tp: '', items: [], page: 0, find: '' };
+  await bpLoadCat();
+};
+async function bpLoadCat() {
+  const el = $('bankpick'); el.innerHTML = '<div class="bp"><p class="muted">주제 목록을 불러오는 중…</p></div>';
+  try { bp.cat = await bqGet(BANKS[bp.site].url + 'data/catalog.json'); bp.sj = 0; bp.un = 0; bp.tp = ''; bp.items = []; bpPaint(); }
+  catch (e) { el.innerHTML = '<div class="bp"><p class="muted">문제은행 주제 목록을 불러오지 못했어요.</p></div>'; }
+}
+function bpPaint() {
+  const el = $('bankpick'); if (!el || !bp) return;
+  const sjs = bp.cat.subjects, sj = sjs[bp.sj] || sjs[0], uns = sj.units, un = uns[bp.un] || uns[0];
+  const tps = un.topics.filter(t => t.n && t.n.mc);
+  const opt = (arr, cur, lab) => arr.map((x, i) => `<option value="${i}" ${i === cur ? 'selected' : ''}>${esc(lab(x))}</option>`).join('');
+  const q = bp.find.trim(), its = bp.items.filter(x => !q || bqStrip(x.q + ' ' + (x.ch || []).join(' ')).includes(q));
+  const per = 8, pages = Math.max(1, Math.ceil(its.length / per)); bp.page = Math.min(bp.page, pages - 1);
+  const show = its.slice(bp.page * per, bp.page * per + per);
+  const have = new Set(((curUnit && curUnit.u.bankqs) || []).filter(b => b.code === bp.tp).map(b => String(b.num)));
+  el.innerHTML = `<div class="bp">
+    <div class="bp-row">
+      <select onchange="bp.site=+this.value;bpLoadCat()">${opt(BANKS, bp.site, b => b.name)}</select>
+      <select onchange="bp.sj=+this.value;bp.un=0;bp.tp='';bp.items=[];bpPaint()">${opt(sjs, bp.sj, x => x.name)}</select>
+      <select onchange="bp.un=+this.value;bp.tp='';bp.items=[];bpPaint()">${opt(uns, bp.un, x => x.name)}</select>
+      <select onchange="bpTopic(this.value)"><option value="">주제 고르기</option>${tps.map(t => `<option value="${esc(t.code)}" ${t.code === bp.tp ? 'selected' : ''}>${esc(t.name)} (${t.n.mc}문항)</option>`).join('')}</select>
+    </div>
+    ${bp.tp ? `<div class="bp-row"><input placeholder="문제 속 낱말로 찾기" value="${esc(bp.find)}" oninput="bp.find=this.value;bp.page=0;bpPaintSoon()"><span class="muted">${its.length}문항</span></div>
+      <div class="bp-list">${bp.loading ? '<p class="muted">문제를 불러오는 중…</p>' : show.map(x => `<div class="bp-item" data-n="${esc(x.n)}">
+        <div class="bp-head"><b>${esc(x.n)}번</b>${x.d ? `<span class="muted">난이도 ${'★'.repeat(Number(x.d) || 0)}</span>` : ''}<span class="muted">정답 ${esc(bqStrip(x.at || ''))}</span>
+          ${have.has(String(x.n)) ? '<span class="bp-in">넣은 문제</span>' : `<button class="btn sm primary" onclick="addBankQ('${esc(x.n)}', this)">이 문제 넣기</button>`}</div>
+        <div class="bkq-paper"><div class="qh">${x.q}</div>${(x.ch || []).length ? `<ol class="bp-ch">${x.ch.map((c, i) => `<li><span class="no">${BQ_CIRC[i] || ''}</span> <span class="qh">${c}</span></li>`).join('')}</ol>` : ''}</div></div>`).join('') || '<p class="muted">찾는 문제가 없어요.</p>'}</div>
+      ${pages > 1 ? `<div class="bp-row bp-pg"><button class="btn sm" ${bp.page ? '' : 'disabled'} onclick="bp.page--;bpPaint()">이전</button><span class="muted">${bp.page + 1} / ${pages}</span><button class="btn sm" ${bp.page < pages - 1 ? '' : 'disabled'} onclick="bp.page++;bpPaint()">다음</button></div>` : ''}` : '<p class="muted">과목 · 대단원 · 주제를 고르면 문제가 나와요.</p>'}
+  </div>`;
+  const b0 = { url: BANKS[bp.site].url, code: bp.tp };
+  el.querySelectorAll('.bp-item').forEach(box => { const x = bp.items.find(i => String(i.n) === box.dataset.n); if (x) bqHydrate(box, b0, x); });
+}
+let bpT; window.bpPaintSoon = () => { clearTimeout(bpT); bpT = setTimeout(() => { const f = document.activeElement && document.activeElement.selectionStart; bpPaint(); const i = document.querySelector('.bp input'); if (i) { i.focus(); if (f != null) i.setSelectionRange(f, f); } }, 250); };
+window.bpTopic = async code => {
+  bp.tp = code; bp.items = []; bp.page = 0; bp.find = '';
+  if (!code) { bpPaint(); return; }
+  bp.loading = true; bpPaint();
+  try { const d = await bqGet(`${BANKS[bp.site].url}data/q/${encodeURIComponent(code)}.json`); if (bp && bp.tp === code) bp.items = d.items || []; }
+  catch (e) { toast('문제를 불러오지 못했어요.'); }
+  if (bp) { bp.loading = false; bpPaint(); }
+};
+window.addBankQ = async (num, btn) => {
+  btn.disabled = true; btn.textContent = '넣는 중…';
+  try {
+    const r = await api('bankAdd', { code: curUnit.u.code, topic: bp.tp, num });
+    if (!r.ok) throw new Error(r.error);
+    toast(r.exists ? '이미 넣은 문제예요.' : `객관식 ${r.n}번으로 넣었어요.`);
+    const keep = { ...bp }; await refreshContentNow();
+    if (curUnit && curUnit.apply) { bp = keep; bp.items = keep.items; bpPaint(); }
+  } catch (e) { if (e.message !== 'EXPIRED') toast(e.message || '넣지 못했어요.'); btn.disabled = false; btn.textContent = '이 문제 넣기'; }
+};
 
 /* 문제은행: 내 과목의 문제은행 */
 function viewQuiz() {
@@ -1141,7 +1281,7 @@ function viewTodo() {
   if (!session || isTeacher()) return '';
   const list = lessonUnits().map(x => ({ ...x, p: progressOf(x.s, [x.u]) })).filter(x => x.p.n < x.p.total);
   setTimeout(loadMyStat, 0);
-  return `<div class="todo"><h2>${ic('target')} 오늘 할 일</h2>
+  return `<div class="todo"><h2>${art('s_today', 34)} 오늘 할 일</h2>
     ${list.length ? `<ul>${list.map(x => `<li><a href="#/${x.s.id}/${encodeURIComponent(x.u.code)}" style="--c:${sc(x.s)}"><span>${esc(x.u.title)}</span><small>${posOf(x.key) > 0 ? '이어하기 · ' : ''}${x.p.n}/${x.p.total} 완료</small></a></li>`).join('')}</ul>`
       : `<div class="clear">${ic('check-circle')} 지금 할 점검을 모두 마쳤어요!</div>`}
     <div class="mystat" id="mystat"></div><div class="fbnote" id="fbnote"></div></div>`;
@@ -1859,7 +1999,7 @@ function viewPortfolio() {
     <button class="btn primary" onclick="openLogin()">로그인</button>`;
   setTimeout(loadPortfolio, 0);
   return `<div class="crumbs"><a href="#/">홈</a>${ic('right')}내 기록</div>
-    <h1>${esc(session.name)}의 학습 포트폴리오</h1>
+    <h1 class="h-art">${art('s_portfolio', 48)}${esc(session.name)}의 학습 포트폴리오</h1>
     <p class="lead">단원마다 내가 정리한 개념과 OX 점수가 모여요. 수행평가 때 선생님도 같은 기록을 봐요.</p>
     <div id="pf">불러오는 중…</div>
     ${DEMO ? `<p style="margin-top:26px"><button class="btn ghost" onclick="openPw()">${ic('key')} 비밀번호 바꾸기</button></p>` : ''}`;
@@ -2038,7 +2178,7 @@ function viewDash() {
   const classes = [...new Set(dashData.students.map(s => s.cls || classOf(s.id)))].sort();
   return `<div class="dash">
     <div class="dash-top">
-      <h1>선생님 대시보드</h1>
+      <h1 class="h-art">${art('s_dash', 48)}선생님 대시보드</h1>
       <div class="dash-tools">
         <button class="btn" onclick="exportCsv()">${ic('download')} 엑셀로 내려받기</button>
         ${(dashData && dashData.sheetUrl) || (typeof SHEET_URL !== 'undefined' && SHEET_URL) ? `<a class="btn" href="${esc((dashData && dashData.sheetUrl) || SHEET_URL)}" target="_blank" rel="noopener">${ic('sheet')} 구글 시트 ${ic('ext')}</a>` : ''}
@@ -2442,6 +2582,7 @@ function route() {
   if (!session) { document.body.classList.remove('lesson-mode'); sky.set(true); $('app').innerHTML = viewGate(); return; }
   const isLesson = !!(u && u.lesson);
   document.body.classList.toggle('lesson-mode', isLesson);
+  document.body.classList.toggle('wide', sid === 'dash');
   sky.set(!isLesson && sid !== 'dash' && sid !== 'me');
   if (sid === 'me') { $('app').innerHTML = viewPortfolio(); return; }
   if (sid === 'study') { $('app').innerHTML = viewStudy(); return; }
@@ -2456,7 +2597,7 @@ function route() {
     if (curUnit) afterLesson();
     return;
   }
-  if (u && u.locked) { $('app').innerHTML = `<div class="crumbs"><a href="#/">홈</a>${ic('right')}<a href="#/${s.id}">${esc(s.title)}</a></div><h1>${esc(u.title)}</h1><div class="banner">${ic('lock')} 아직 열리지 않은 단원이에요.${u.week ? ` ${esc(u.week)}주차에 열려요.` : ''} 선생님이 열어 주면 시작할 수 있어요.</div><a class="btn" href="#/${s.id}">단원 목록으로</a>`; return; }
+  if (u && u.locked) { $('app').innerHTML = `<div class="crumbs"><a href="#/">홈</a>${ic('right')}<a href="#/${s.id}">${esc(s.title)}</a></div><h1>${esc(u.title)}</h1><div class="banner">${art('s_locked', 40)} 아직 열리지 않은 단원이에요.${u.week ? ` ${esc(u.week)}주차에 열려요.` : ''} 선생님이 열어 주면 시작할 수 있어요.</div><a class="btn" href="#/${s.id}">단원 목록으로</a>`; return; }
   $('app').innerHTML = u ? viewUnit(s, u) : s ? viewSubject(s) : viewHome();
 }
 let lastHash = location.hash;
