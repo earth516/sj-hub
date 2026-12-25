@@ -1,0 +1,11 @@
+# GitHub에 올리지 않는 폴더 (선생님 컴퓨터에만 둬요)
+참고/
+apps-script/
+
+# 한글 파일·임시 파일
+*.hwpx
+*.hwp
+~$*
+.~lock*
+Thumbs.db
+desktop.ini
